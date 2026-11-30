@@ -228,10 +228,13 @@ function section(title: string, count: string, cls: string, items: readonly Cell
 function paintChart(): void {
   const host = $("#chart");
   const c = CHART;
-  host.appendChild(section("Monophthongs", `${c.mono.filter(Boolean).length} sounds`, "vgrid", c.mono, "vowel"));
-  host.appendChild(section("Diphthongs", `${c.diph.filter(Boolean).length} sounds`, "dgrid", c.diph, "vowel"));
-  host.appendChild(section("Consonants", `${c.cons.length} sounds`, "cgrid", c.cons, "cons"));
-  host.appendChild(section("Weak vowels", "Cambridge extras", "wgrid", c.weak, "vowel"));
+  const n = (cells: readonly Cell[]): string => `${cells.filter(Boolean).length} sounds`;
+  host.appendChild(section("Vowels", n(c.vowels), "vgrid", c.vowels, "vowel"));
+  host.appendChild(section("Weak & r-coloured", n(c.weak), "wgrid", c.weak, "vowel"));
+  host.appendChild(section("Diphthongs", n(c.diph), "dgrid", c.diph, "vowel"));
+  host.appendChild(section("Vowel + r", n(c.rvowels), "dgrid", c.rvowels, "vowel"));
+  host.appendChild(section("Consonants", n(c.cons), "cgrid", c.cons, "cons"));
+  host.appendChild(section("Flap", n(c.flap), "wgrid", c.flap, "cons"));
 }
 function clearSelection(): void {
   document.querySelectorAll(".cell.on").forEach(el => el.classList.remove("on"));

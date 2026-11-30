@@ -85,14 +85,14 @@ export function timeline(sym: string): Key[] {
   const at = (t: number, s: State, c: string): void => void K.push({ t, s, c });
 
   if (a.t === "v") {
-    const A = vowelState(a.v, !!a.rhotic);
+    const A = vowelState(a.v, !a.g && !!a.rhotic);
     if (a.g) {
-      const B = vowelState(a.g, false);
+      const B = vowelState(a.g, !!a.rhotic);
       at(0, REST, "嘴巴放松");
       at(420, A, "舌头移向第一个元音");
       at(800, A, "第一个元音");
-      at(1500, B, "舌头滑向第二个元音");
-      at(1900, B, "第二个元音");
+      at(1500, B, a.rhotic ? "舌头卷起，滑向 r" : "舌头滑向第二个元音");
+      at(1900, B, a.rhotic ? "保持 r" : "第二个元音");
       at(2320, REST, "回到放松位置");
       at(2800, REST, "嘴巴放松");
     } else {
@@ -141,6 +141,16 @@ export function timeline(sym: string): Key[] {
       at(1480, mix({ clos: 1 }), "气流从鼻子出去");
       at(1900, REST, "回到放松位置");
       at(2350, REST, "嘴巴放松");
+      break;
+    case "flap":
+      at(0, REST, "嘴巴放松");
+      at(380, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "前后都是元音，嘴微张，舌尖靠近上齿龈");
+      at(1000, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "准备轻轻一弹");
+      at(1100, mix({ clos: 1, open: 0.32 }), `舌尖在${where}快速一碰`);
+      at(1200, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "立刻弹开——不堵住、不送气");
+      at(1700, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "接着读后面的元音");
+      at(2100, REST, "回到放松位置");
+      at(2550, REST, "嘴巴放松");
       break;
     default: // lateral, approximant
       at(0, REST, "嘴巴放松");

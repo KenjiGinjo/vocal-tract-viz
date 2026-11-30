@@ -32,7 +32,8 @@
   .group h3 { margin: 0; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ochre); font-family: var(--font-display); }
   .count { font-family: var(--font-body); font-size: 11px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-transform: none; margin-left: 6px; }
   .cells { display: grid; gap: 6px; }
-  .cells.vgrid, .cells.dgrid, .cells.wgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cells.vgrid, .cells.wgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cells.dgrid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .cells.cgrid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
   @media (max-width: 780px) { .cells.cgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .cell {
