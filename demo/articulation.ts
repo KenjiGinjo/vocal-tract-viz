@@ -30,7 +30,6 @@ export const REST: Readonly<State> = {
   f: 0.45, h: 0.4, tip: 0.05, round: 0, open: 0.3, vel: 0,
   clos: 0, fric: 0, burst: 0, nasal: 0, fv: 0, th: 0, tv: 0.15,
 };
-const STATE_KEYS = Object.keys(REST) as (keyof State)[];
 const stateWith = (o: Partial<State>): State => ({ ...REST, ...o });
 
 function vowelState(v: VowelPos, rhotic: boolean): State {
@@ -67,6 +66,14 @@ function consState(p: Place, m: Manner): State {
     ...CONS_FRONT[p],
     ...(nasal ? { open: 0, tv: 0 } : {}),
   });
+}
+
+/** The steady mouth of a sound: the target (and, for a glide, the second target). Used to string sounds into a word. */
+export function targetsOf(sym: string): { a: State; b?: State } {
+  const a = SOUND[sym].a;
+  if (a.t === "c") return { a: consState(a.p, a.m) };
+  const rhotic = !!a.rhotic;
+  return { a: vowelState(a.v, !a.g && rhotic), ...(a.g ? { b: vowelState(a.g, rhotic) } : {}) };
 }
 
 /** The timeline of one sound. Getting into position and back out takes the time it takes, but the part
@@ -183,7 +190,7 @@ export function soundKey(sym: string): number {
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** The state at time `t` (ms), eased between keys; loops past the end. */
-export function sampleTimeline(K: readonly Key[], t: number): State {
+export function sampleTimeline<S extends State = State>(K: readonly { t: number; s: S }[], t: number): S {
   const end = K[K.length - 1].t;
   const x = ((t % end) + end) % end;
   let i = 0;
@@ -192,9 +199,11 @@ export function sampleTimeline(K: readonly Key[], t: number): State {
   const b = K[i + 1];
   const k = b.t === a.t ? 0 : (x - a.t) / (b.t - a.t);
   const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const out = {} as State;
-  for (const key of STATE_KEYS) out[key] = lerp(a.s[key], b.s[key], e);
-  return out;
+  const from = a.s as unknown as Record<string, number>;
+  const to = b.s as unknown as Record<string, number>;
+  const out: Record<string, number> = {};
+  for (const key of Object.keys(from)) out[key] = lerp(from[key], to[key], e);
+  return out as unknown as S;
 }
 
 /** How far each place of articulation lifts the tongue to meet its target when it seals or narrows. */

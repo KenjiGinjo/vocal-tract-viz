@@ -60,6 +60,7 @@ npm run build:demo  # demo-dist/
 src/   params.ts (types, defaults)  geometry.ts (pure path math)  markup.ts (SVG)  model.ts (VocalTract)
 demo/  main.ts (wiring)  player.ts (timeline player)  waveform.ts  sheet.ts  chart.ts
        articulation.ts (sound → states → params)  mouth.ts (front view + audio)  data.ts
+       clip.ts (what the player plays)  word.ts + wordData.ts + words.html (words: sounds strung together)
 test/  golden.test.ts pins the exact SVG output; `UPDATE_GOLDEN=1 npm test` re-records it on purpose
 ```
 

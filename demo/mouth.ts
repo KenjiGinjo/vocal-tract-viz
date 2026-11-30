@@ -34,7 +34,8 @@ export function slugOf(sym: string): string {
   return out.replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase();
 }
 
-const base = (slug: string): string => `phonetics/sounds/${slug}`;
+/** Folder of a chart sound's assets. */
+export const soundBase = (sym: string): string => `phonetics/sounds/${slugOf(sym)}`;
 
 /** Azure's SVG starts its SMIL at ~0.5 s: pull it forward to `target` seconds (when the lips should start moving). */
 function alignSvg(svg: string, target: number): string {
@@ -72,14 +73,13 @@ export class Mouth {
 
   private readonly waves = new Map<string, Promise<AudioBuffer | null>>();
 
-  /** The decoded mp3 of `sym` (for drawing its waveform); null if it can't be fetched or decoded. */
-  wave(sym: string): Promise<AudioBuffer | null> {
-    const slug = slugOf(sym);
-    let p = this.waves.get(slug);
+  /** The decoded mp3 in asset folder `src` (for drawing its waveform); null if it can't be fetched or decoded. */
+  wave(src: string): Promise<AudioBuffer | null> {
+    let p = this.waves.get(src);
     if (!p) {
       p = (async () => {
         try {
-          const r = await fetch(`${base(slug)}/mouth.mp3`);
+          const r = await fetch(`${src}/mouth.mp3`);
           if (!r.ok) return null;
           const ctx = new OfflineAudioContext(1, 1, 44100); // only used to decode: no sound, no autoplay rules
           return await ctx.decodeAudioData(await r.arrayBuffer());
@@ -87,25 +87,25 @@ export class Mouth {
           return null;
         }
       })();
-      this.waves.set(slug, p);
+      this.waves.set(src, p);
     }
     return p;
   }
 
-  private fetchEntry(slug: string): Promise<Entry> {
-    let p = this.cache.get(slug);
+  private fetchEntry(src: string): Promise<Entry> {
+    let p = this.cache.get(src);
     if (!p) {
       p = (async () => {
         const [svg, json] = await Promise.all([
-          fetch(`${base(slug)}/mouth.svg`).then(r => { if (!r.ok) throw new Error(slug); return r.text(); }),
-          fetch(`${base(slug)}/mouth.json`).then(r => { if (!r.ok) throw new Error(slug); return r.json() as Promise<Meta>; }),
+          fetch(`${src}/mouth.svg`).then(r => { if (!r.ok) throw new Error(src); return r.text(); }),
+          fetch(`${src}/mouth.json`).then(r => { if (!r.ok) throw new Error(src); return r.json() as Promise<Meta>; }),
         ]);
-        const audio = new Audio(`${base(slug)}/mouth.mp3`);
+        const audio = new Audio(`${src}/mouth.mp3`);
         audio.preload = "auto";
         return { svg, meta: json, audio };
       })();
-      p.catch(() => this.cache.delete(slug));
-      this.cache.set(slug, p);
+      p.catch(() => this.cache.delete(src));
+      this.cache.set(src, p);
     }
     return p;
   }
@@ -133,14 +133,14 @@ export class Mouth {
     } catch { /* SMIL unsupported */ }
   }
 
-  /** Show the mouth of `sym` at rest. `onsetMs` is when speech really starts in the mp3 (the lips lead it a little).
+  /** Show the mouth of the assets in folder `src` at rest. `onsetMs` is when speech really starts in the mp3 (the lips lead it a little).
    *  Resolves when it is ready; false if the assets are missing. */
-  async load(sym: string, onsetMs = 100): Promise<boolean> {
+  async load(src: string, onsetMs = 100): Promise<boolean> {
     this.stop();
     const id = ++this.loadId;
     this.entry = null;
     try {
-      const e = await this.fetchEntry(slugOf(sym));
+      const e = await this.fetchEntry(src);
       if (id !== this.loadId) return false;
       this.entry = e;
       this.mount(alignSvg(e.svg, Math.max(0, onsetMs - 60) / 1000));

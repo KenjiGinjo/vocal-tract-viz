@@ -1,6 +1,7 @@
 import { VocalTract } from "vocal-tract-viz";
 import "./style.css";
 import { SOUND } from "./data";
+import { soundClip } from "./clip";
 import { clearSelection, paintChart } from "./chart";
 import { $ } from "./dom";
 import { paintLessons } from "./lessons";
@@ -37,7 +38,7 @@ function openSound(symbol: string, btn: HTMLElement, openSheet = true): void {
   how.hidden = false;
   paintLessons($("#lessons"), symbol);
   $("#player").hidden = false;
-  player.start(symbol);
+  player.start(soundClip(symbol));
   if (openSheet) sheet.set("open");
   else sheet.sync();
 }

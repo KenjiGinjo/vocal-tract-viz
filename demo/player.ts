@@ -1,15 +1,11 @@
-/* The player: a sound's timeline can be played once and scrubbed.
+/* The player: a clip's timeline can be played once and scrubbed.
    `t` is the position in the sound's timeline (ms); `clock` only drives the small jitters
    (airflow dashes, vocal-fold buzz) and keeps running at normal speed. */
-import { CONTACT, type VocalTract } from "vocal-tract-viz";
-import {
-  contextFor, RESTING, sampleTimeline, soundKey, speechSpan, timeline, toParams,
-  type Context, type Key,
-} from "./articulation";
+import type { VocalTract } from "vocal-tract-viz";
+import type { Clip } from "./clip";
 import { $, clamp } from "./dom";
 import { icon } from "./icons";
 import type { Mouth } from "./mouth";
-import { speechOf } from "./timing";
 import { Waveform } from "./waveform";
 
 export interface PlayerOptions {
@@ -18,74 +14,63 @@ export interface PlayerOptions {
 }
 
 export class Player {
-  /** The sound being shown; null at the default position. */
-  sym: string | null = null;
-  ctx: Context = RESTING;
-
   private readonly vt: VocalTract;
   private readonly mouth: Mouth;
 
   private raf = 0;
   private playing = false;
-  private keys: Key[] = [];
+  /** The clip being shown; null at the default position. */
+  private clip: Clip | null = null;
   private t = 0;
   private end = 1;
   /** Timeline position (ms) where the audio starts. */
   private snd = 0;
-  /** The sound part: where the vocal folds buzz, if the sound is voiced. */
-  private voiceFrom = 0;
-  private voiceTo = 0;
   private clock = 0;
   private last = 0;
   private speed = 1;
   private loadToken = 0;
 
-  private readonly miniPlay = $<HTMLButtonElement>("#miniPlay");
+  /** The phone's mini bar; pages without one leave these out. */
+  private readonly miniPlay = document.querySelector<HTMLButtonElement>("#miniPlay");
+  private readonly miniTime = document.querySelector<HTMLElement>("#miniTime");
   private readonly player = $("#player");
   private readonly timeEl = $("#time");
-  private readonly miniTime = $("#miniTime");
   private readonly pauseBtn = $<HTMLButtonElement>("#pause");
   private readonly frontWrap = $("#frontWrap");
   private readonly wave: Waveform;
-  private readonly miniWave: Waveform;
+  private readonly miniWave: Waveform | null;
 
   constructor({ vt, mouth }: PlayerOptions) {
     this.vt = vt;
     this.mouth = mouth;
-    const canSeek = (): boolean => this.sym !== null;
+    const canSeek = (): boolean => this.clip !== null;
     const scrub = (p: number): void => this.scrubTo(p);
     this.wave = new Waveform($<HTMLCanvasElement>("#wave"), canSeek, scrub);
-    this.miniWave = new Waveform($<HTMLCanvasElement>("#miniWave"), canSeek, scrub); // the phone's mini bar keeps its own copy
+    const mini = document.querySelector<HTMLCanvasElement>("#miniWave");
+    this.miniWave = mini && new Waveform(mini, canSeek, scrub); // the phone's mini bar keeps its own copy
     this.bind();
   }
 
-  /** Whether a sound is loaded (and so can be played). */
+  /** Whether a clip is loaded (and so can be played). */
   get loaded(): boolean {
-    return this.sym !== null;
+    return this.clip !== null;
   }
 
-  /** Load `sym`: it waits at the start; press play to run it once. */
-  start(sym: string): void {
+  /** Load `clip`: it waits at the start; press play to run it once. */
+  start(clip: Clip): void {
     this.stopLoop();
-    const sp = speechOf(sym);
-    const K = timeline(sym, sp.off - sp.on);
-    this.sym = sym;
-    this.keys = K;
-    this.end = K[K.length - 1].t;
+    this.clip = clip;
+    this.end = clip.end;
     this.t = 0;
     this.clock = 0;
-    this.ctx = contextFor(sym, p => CONTACT[p]);
-    // start the audio early enough that its speech lands on that key
-    this.snd = Math.max(0, K[soundKey(sym)].t - sp.on);
-    this.voiceFrom = K[soundKey(sym)].t;
-    this.voiceTo = this.voiceFrom + speechSpan(sp.off - sp.on);
+    this.snd = clip.snd;
     this.setFront(false);
 
     // the animation can only start once the audio is buffered, or sound and mouth drift apart
     const token = ++this.loadToken;
     this.setLoading(true);
     void this.mouth
-      .load(sym, sp.on)
+      .load(clip.src, clip.onsetMs)
       .then(async ok => {
         if (token !== this.loadToken) return;
         this.setFront(ok);
@@ -97,11 +82,11 @@ export class Player {
 
     const track = { timeOf: (p: number) => p * this.end, offsetMs: this.snd };
     this.wave.setTrack(track);
-    this.miniWave.setTrack(track);
-    void this.mouth.wave(sym).then(buf => {
+    this.miniWave?.setTrack(track);
+    void this.mouth.wave(clip.src).then(buf => {
       if (token !== this.loadToken) return;
       this.wave.setBuffer(buf);
-      this.miniWave.setBuffer(buf);
+      this.miniWave?.setBuffer(buf);
     });
     this.render();
     this.setPlayLabel(false);
@@ -114,8 +99,7 @@ export class Player {
     this.setLoading(false);
     this.mouth.clear();
     this.setFront(false);
-    this.sym = null;
-    this.ctx = RESTING;
+    this.clip = null;
     this.vt.reset();
     this.showTime(0);
   }
@@ -127,7 +111,7 @@ export class Player {
   }
 
   private resume(): void {
-    if (this.playing || !this.sym) return;
+    if (this.playing || !this.clip) return;
     if (this.t >= this.end - 1) {
       this.mouth.stop();
       this.seek(0); // finished: play again from the start
@@ -178,15 +162,13 @@ export class Player {
   }
 
   private render(): void {
-    const params = toParams(sampleTimeline(this.keys, this.t), this.ctx);
-    // the folds buzz only while the sound itself is being made, not while the mouth gets into place
-    if (this.ctx.voiced) params.voicing = this.t >= this.voiceFrom && this.t <= this.voiceTo ? 1 : 0;
-    this.vt.set(params, this.clock);
+    if (!this.clip) return;
+    this.vt.set(this.clip.params(this.t), this.clock);
     this.mouth.seek((this.t - this.snd) / 1000); // front mouth at the same moment (while scrubbing / paused)
 
     const p = this.t / this.end;
     this.wave.paint(p);
-    this.miniWave.paint(p);
+    this.miniWave?.paint(p);
     this.showTime(this.t);
   }
 
@@ -197,13 +179,17 @@ export class Player {
 
   private showTime(t: number): void {
     const sec = (ms: number): string => (ms / 1000).toFixed(2);
-    this.timeEl.textContent = this.sym ? `${sec(t)} / ${sec(this.end)} s` : "0.00 / 0.00 s";
-    this.miniTime.textContent = `${sec(t)}s`;
+    this.timeEl.textContent = this.clip ? `${sec(t)} / ${sec(this.end)} s` : "0.00 / 0.00 s";
+    if (this.miniTime) this.miniTime.textContent = `${sec(t)}s`;
+  }
+
+  private playButtons(): HTMLButtonElement[] {
+    return this.miniPlay ? [this.pauseBtn, this.miniPlay] : [this.pauseBtn];
   }
 
   private setLoading(on: boolean): void {
     this.player.classList.toggle("loading", on);
-    for (const b of [this.pauseBtn, this.miniPlay]) {
+    for (const b of this.playButtons()) {
       b.classList.toggle("loading", on);
       b.disabled = on;
       b.setAttribute("aria-busy", String(on));
@@ -213,7 +199,7 @@ export class Player {
 
   private setPlayLabel(playing: boolean): void {
     const label = playing ? "暂停" : "播放";
-    for (const b of [this.pauseBtn, this.miniPlay]) {
+    for (const b of this.playButtons()) {
       b.innerHTML = icon(playing ? "pause" : "play", 26);
       b.setAttribute("aria-label", label);
     }
@@ -226,7 +212,7 @@ export class Player {
     this.setPlayLabel(false);
 
     this.pauseBtn.addEventListener("click", () => (this.playing ? this.pause() : this.resume()));
-    this.miniPlay.addEventListener("click", () => this.pauseBtn.click());
+    this.miniPlay?.addEventListener("click", () => this.pauseBtn.click());
     $("#slow").addEventListener("click", e => {
       const b = e.currentTarget as HTMLElement;
       this.speed = this.speed === 1 ? 0.5 : 1;

@@ -8,5 +8,14 @@ export default defineConfig({
   resolve: {
     alias: { "vocal-tract-viz": fileURLToPath(new URL("./src/index.ts", import.meta.url)) },
   },
-  build: { outDir: "../demo-dist", emptyOutDir: true },
+  build: {
+    outDir: "../demo-dist",
+    emptyOutDir: true,
+    rollupOptions: {
+      input: {
+        main: fileURLToPath(new URL("./demo/index.html", import.meta.url)),
+        words: fileURLToPath(new URL("./demo/words.html", import.meta.url)),
+      },
+    },
+  },
 });
