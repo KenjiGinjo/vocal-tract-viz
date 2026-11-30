@@ -16,10 +16,11 @@ vt.reset(); // back to the relaxed mouth
 
 | | |
 | --- | --- |
-| `new VocalTract(host)` / `VocalTract.create(host)` / `create(host)` | draw into `host` |
-| `vt.set(patch, ms?)` | apply parameters; omitted ones keep their value. `ms` is a running clock (ms) for the small jitters |
+| `new VocalTract(host, options?)` | draw into `host`. `options.labels`: override the captions (`{ tongue, velum, nasalCavity, vocalFolds }`, default Chinese) or `false` to hide them |
+| `vt.set(patch, ms?)` | apply parameters; omitted ones keep their value. `ms` is a running clock (ms) for the small jitters. Only what changed touches the DOM |
 | `vt.reset()` | every parameter back to `DEFAULTS` |
 | `vt.get()` | a copy of the current parameters |
+| `vt.destroy()` | remove the diagram; the instance is inert afterwards |
 | `vt.element` | the `<svg>` |
 | `DEFAULTS`, `CONTACT` | the relaxed mouth; `contact` coordinates per place of articulation |
 
@@ -48,6 +49,7 @@ vt.reset(); // back to the relaxed mouth
 npm install
 npm run dev         # the demo: an IPA chart and a step-through player
 npm run typecheck
+npm test            # golden-master SVG snapshot + model + demo timeline tests
 npm run build       # dist/: ESM, UMD (global `VocalTract`) and .d.ts
 npm run build:demo  # demo-dist/
 ```
@@ -56,5 +58,13 @@ npm run build:demo  # demo-dist/
 
 ```
 src/   params.ts (types, defaults)  geometry.ts (pure path math)  markup.ts (SVG)  model.ts (VocalTract)
-demo/  the page: chart, per-sound timelines, player
+demo/  main.ts (wiring)  player.ts (timeline player)  waveform.ts  sheet.ts  chart.ts  axis.ts (pure)
+       articulation.ts (sound → states → params)  mouth.ts (front view + audio)  data.ts
+test/  golden.test.ts pins the exact SVG output; `UPDATE_GOLDEN=1 npm test` re-records it on purpose
 ```
+
+## Breaking changes in 0.2
+
+- `VocalTract.create(host)` and `create(host)` are gone: use `new VocalTract(host)`.
+- `set()` ignores `undefined` values instead of writing `NaN`.
+- New: `destroy()`, `options.labels`.

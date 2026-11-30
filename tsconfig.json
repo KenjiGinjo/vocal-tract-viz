@@ -13,8 +13,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": ["vite/client", "node"],
-    
     "paths": { "vocal-tract-viz": ["./src/index.ts"] }
   },
-  "include": ["src", "demo", "vite.config.ts", "vite.lib.config.ts"]
+  "include": ["src", "demo", "test", "vite.config.ts", "vite.lib.config.ts", "vitest.config.ts"]
 }

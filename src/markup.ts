@@ -27,7 +27,47 @@ export const PART_NAMES = [
 ] as const;
 export type PartName = (typeof PART_NAMES)[number];
 
-export function buildMarkup(uid: string): string {
+/** The four captions drawn on the diagram. An empty string leaves that caption out. */
+export interface Labels {
+  tongue: string;
+  velum: string;
+  nasalCavity: string;
+  vocalFolds: string;
+}
+
+export const DEFAULT_LABELS: Readonly<Labels> = Object.freeze({
+  tongue: "舌头",
+  velum: "软腭",
+  nasalCavity: "鼻腔",
+  vocalFolds: "声带",
+});
+
+const UID = "@@uid@@";
+let staticArt: string | undefined;
+
+const escapeXml = (s: string): string =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function labelMarkup(l: Labels): string {
+  const out: string[] = [];
+  if (l.tongue) out.push(`<text x="560" y="568" text-anchor="middle" font-size="32" font-weight="700" fill="#ffffff">${escapeXml(l.tongue)}</text>`);
+  if (l.velum) out.push(`<text x="690" y="236" text-anchor="middle" font-size="28" fill="${COL.note}">${escapeXml(l.velum)}</text>`);
+  if (l.nasalCavity) out.push(`<text x="420" y="150" text-anchor="middle" font-size="28" fill="${COL.note}">${escapeXml(l.nasalCavity)}</text>`);
+  if (l.vocalFolds) {
+    out.push(`<text x="596" y="950" text-anchor="end" font-size="28" fill="${COL.note}">${escapeXml(l.vocalFolds)}</text>`);
+    out.push(`<path d="M 604,944 L 640,938" stroke="${COL.note}" stroke-width="2" opacity="0.7"/>`);
+  }
+  return out.join("");
+}
+
+/** The SVG for one instance. The artwork is built once; only the ids and the captions differ per call. */
+export function buildMarkup(uid: string, labels: Labels = DEFAULT_LABELS): string {
+  staticArt ??= buildArt();
+  return staticArt.split(UID).join(uid) + labelMarkup(labels) + "</svg>";
+}
+
+function buildArt(): string {
+  const uid = UID;
   const line = `stroke="${COL.ink}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"`;
   const dots = `fill="none" stroke="${COL.ink}" stroke-opacity=".55" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0.1 8"`;
   const arrow = `${uid}-arrow`;
@@ -120,12 +160,5 @@ export function buildMarkup(uid: string): string {
     `<circle data-part="closure" cx="0" cy="0" r="21" fill="#d8453a" opacity="0"/>`,
     `<g data-part="friction" transform="translate(8,8) scale(3)" opacity="0">${waves}</g>`,
 
-    // labels
-    `<text x="560" y="568" text-anchor="middle" font-size="32" font-weight="700" fill="#ffffff">舌头</text>`,
-    `<text x="690" y="236" text-anchor="middle" font-size="28" fill="${COL.note}">软腭</text>`,
-    `<text x="420" y="150" text-anchor="middle" font-size="28" fill="${COL.note}">鼻腔</text>`,
-    `<text x="596" y="950" text-anchor="end" font-size="28" fill="${COL.note}">声带</text>`,
-    `<path d="M 604,944 L 640,938" stroke="${COL.note}" stroke-width="2" opacity="0.7"/>`,
-    `</svg>`,
   ].join("");
 }
