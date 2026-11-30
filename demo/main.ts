@@ -3,6 +3,7 @@ import "./style.css";
 import { SOUND } from "./data";
 import { clearSelection, paintChart } from "./chart";
 import { $ } from "./dom";
+import { paintLessons } from "./lessons";
 import { Mouth } from "./mouth";
 import { Player } from "./player";
 import { createSheet } from "./sheet";
@@ -24,7 +25,7 @@ function show(): void {
   $("#stage").hidden = false;
 }
 
-function openSound(symbol: string, btn: HTMLElement): void {
+function openSound(symbol: string, btn: HTMLElement, openSheet = true): void {
   const s = SOUND[symbol];
   if (!s) return;
   clearSelection();
@@ -34,22 +35,14 @@ function openSound(symbol: string, btn: HTMLElement): void {
   nameEl.textContent = s.n;
   how.textContent = s.how;
   how.hidden = false;
+  paintLessons($("#lessons"), symbol);
   $("#player").hidden = false;
   player.start(symbol);
-  sheet.set("open");
-}
-
-function showRest(): void {
-  player.rest();
-  clearSelection();
-  show();
-  sym.textContent = "默认";
-  nameEl.textContent = "默认位置 · 嘴巴自然放松";
-  how.hidden = true;
-  $("#player").hidden = true;
-  sheet.sync();
+  if (openSheet) sheet.set("open");
+  else sheet.sync();
 }
 
 loadTiming();
 paintChart($("#chart"), openSound);
-showRest(); // on small screens the sheet stays closed until the first tap
+const first = $("#chart .cell[data-sym]");
+openSound(first.dataset.sym!, first, false);
