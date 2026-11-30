@@ -21,26 +21,30 @@
       <div id="stage" hidden>
         <div class="head"><span class="sym" id="sym"></span><span class="nm" id="name"></span><span class="vtag" id="vtag" hidden></span></div>
         <p class="how" id="how" hidden></p>
-        <div id="diagram"></div>
-        <p class="cap" id="cap"></p>
-        <div class="front" id="frontWrap" hidden>
-          <div class="front-view" id="front"></div>
-          <div class="front-side">
-            <span class="front-title">正面口型</span>
-            <button class="btn" type="button" id="replay">▶ 听声音</button>
+        <div class="figure">
+          <div id="diagram"></div>
+          <div class="pip" id="frontWrap" hidden>
+            <div class="pip-view" id="front"></div>
+            <span class="pip-tag">正面</span>
           </div>
         </div>
+        <p class="cap" id="cap" aria-live="polite"></p>
         <div class="player" id="player" hidden>
+          <canvas class="wave" id="wave" aria-hidden="true"></canvas>
           <div class="bar">
             <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="播放进度">
             <div class="dots" id="dots"></div>
           </div>
           <div class="ctrls">
-            <button class="btn" type="button" id="prev">上一步</button>
-            <button class="btn primary" type="button" id="pause">暂停</button>
-            <button class="btn" type="button" id="next">下一步</button>
-            <button class="btn" type="button" id="slow" aria-pressed="false">0.5×</button>
-            <button class="btn on" type="button" id="sound" aria-pressed="true">声音</button>
+            <div class="main-ctrls">
+              <button class="btn icon" type="button" id="prev" aria-label="上一步" title="上一步"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="btn primary" type="button" id="pause">播放</button>
+              <button class="btn icon" type="button" id="next" aria-label="下一步" title="下一步"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+            <div class="opts">
+              <button class="btn" type="button" id="slow" aria-pressed="false">0.5×</button>
+              <button class="btn on" type="button" id="sound" aria-pressed="true">声音</button>
+            </div>
           </div>
         </div>
       </div>

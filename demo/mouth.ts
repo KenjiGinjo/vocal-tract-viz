@@ -52,14 +52,45 @@ export class Mouth {
   private svg: SVGSVGElement | null = null;
   private raf = 0;
   private gen = 0;
+  /** True while the audio clock drives the front mouth (seek() then stays out of the way). */
+  private driving = false;
   private loadId = 0;
   private readonly cache = new Map<string, Promise<Entry>>();
   /** Sound on/off (the front view still animates without it only while playing). */
   muted = false;
   /** Audio speed (follows the 0.5× button); the pitch is kept. */
-  rate = 1;
+  get rate(): number {
+    return this._rate;
+  }
+  set rate(v: number) {
+    this._rate = v;
+    if (this.entry) this.entry.audio.playbackRate = v; // also mid-playback, so sound and animation stay together
+  }
+  private _rate = 1;
 
   constructor(private readonly host: HTMLElement) {}
+
+  private readonly waves = new Map<string, Promise<AudioBuffer | null>>();
+
+  /** The decoded mp3 of `sym` (for drawing its waveform); null if it can't be fetched or decoded. */
+  wave(sym: string): Promise<AudioBuffer | null> {
+    const slug = slugOf(sym);
+    let p = this.waves.get(slug);
+    if (!p) {
+      p = (async () => {
+        try {
+          const r = await fetch(`${base(slug)}/mouth.mp3`);
+          if (!r.ok) return null;
+          const ctx = new OfflineAudioContext(1, 1, 44100); // only used to decode: no sound, no autoplay rules
+          return await ctx.decodeAudioData(await r.arrayBuffer());
+        } catch {
+          return null;
+        }
+      })();
+      this.waves.set(slug, p);
+    }
+    return p;
+  }
 
   private fetchEntry(slug: string): Promise<Entry> {
     let p = this.cache.get(slug);
@@ -119,27 +150,41 @@ export class Mouth {
     }
   }
 
-  /** Play the sound from the start, with the front mouth following the audio clock. */
-  play(): void {
+  /** Play the sound from `fromSec`, with the front mouth following the audio clock. */
+  play(fromSec = 0): void {
     const e = this.entry;
     if (!e || !this.svg) return;
     this.stopLoop();
     const id = ++this.gen;
     const { audio } = e;
     audio.pause();
-    audio.currentTime = 0;
+    audio.currentTime = fromSec;
+    this.driving = true;
     audio.muted = this.muted;
     audio.playbackRate = this.rate;
     const tick = (): void => {
       if (id !== this.gen) return;
       try { this.svg?.setCurrentTime(audio.currentTime); } catch { /* ignore */ }
-      if (audio.ended) return this.freeze();
+      if (audio.ended) { this.driving = false; return; } // keep the last frame; seek() takes over
       this.raf = requestAnimationFrame(tick);
     };
     audio.play().then(() => {
       if (id !== this.gen) return audio.pause();
       this.raf = requestAnimationFrame(tick);
-    }).catch(() => this.freeze());
+    }).catch(() => { this.driving = false; });
+  }
+
+  /** Show the mouth at `sec` of the sound (the SVG's own clock), unless the audio is driving it. */
+  seek(sec: number): void {
+    if (this.driving || !this.svg) return;
+    try { this.svg.setCurrentTime(Math.max(0, sec)); } catch { /* ignore */ }
+  }
+
+  /** Stop the sound but keep the mouth where it is. */
+  pause(): void {
+    this.stopLoop();
+    this.gen++;
+    this.entry?.audio.pause();
   }
 
   /** True when the current sound can start right away (enough audio is buffered). */
@@ -172,6 +217,7 @@ export class Mouth {
   }
 
   private stopLoop(): void {
+    this.driving = false;
     cancelAnimationFrame(this.raf);
     this.raf = 0;
   }

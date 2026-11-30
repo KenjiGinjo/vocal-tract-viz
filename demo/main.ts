@@ -68,6 +68,92 @@ function curStep(): number {
   return j;
 }
 
+/* ---- waveform above the bar: same horizontal axis as the bar, so the playhead matches the scrubber ----
+   The bar is not linear in time (one equal segment per step), so each column asks timeOf() which
+   stretch of the audio it covers and shows the loudest sample there. */
+const waveEl = $<HTMLCanvasElement>("#wave");
+const waveCtx = waveEl.getContext("2d")!;
+let waveBuf: AudioBuffer | null = null;
+let wavePeaks: Float32Array | null = null;
+let waveP = 0;
+const BAR_W = 2;
+const BAR_GAP = 1;
+
+function computePeaks(): void {
+  const w = waveEl.clientWidth;
+  const n = Math.floor((w + BAR_GAP) / (BAR_W + BAR_GAP));
+  if (!waveBuf || n < 1 || anim.keys.length < 2) {
+    wavePeaks = null;
+    return;
+  }
+  const data = waveBuf.getChannelData(0);
+  const sr = waveBuf.sampleRate;
+  const peaks = new Float32Array(n);
+  let max = 0;
+  for (let i = 0; i < n; i++) {
+    const a = Math.floor(((timeOf(i / n) - anim.snd) / 1000) * sr);
+    const b = Math.ceil(((timeOf((i + 1) / n) - anim.snd) / 1000) * sr);
+    let m = 0;
+    for (let s = Math.max(0, a); s < Math.min(data.length, b); s++) {
+      const v = Math.abs(data[s]);
+      if (v > m) m = v;
+    }
+    peaks[i] = m;
+    if (m > max) max = m;
+  }
+  if (max > 0) for (let i = 0; i < n; i++) peaks[i] = Math.sqrt(peaks[i] / max); // sqrt: quiet parts stay visible
+  wavePeaks = peaks;
+}
+
+function paintWave(p: number): void {
+  waveP = p;
+  const w = waveEl.clientWidth;
+  const h = waveEl.clientHeight;
+  if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (waveEl.width !== Math.round(w * dpr) || waveEl.height !== Math.round(h * dpr)) {
+    waveEl.width = Math.round(w * dpr);
+    waveEl.height = Math.round(h * dpr);
+    computePeaks();
+  }
+  waveCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  waveCtx.clearRect(0, 0, w, h);
+  const css = getComputedStyle(waveEl);
+  const accent = css.getPropertyValue("--accent").trim() || "#2563eb";
+  const line = css.getPropertyValue("--line").trim() || "#cbd5e1";
+  const mid = h / 2;
+  const n = wavePeaks?.length ?? Math.floor((w + BAR_GAP) / (BAR_W + BAR_GAP));
+  for (let i = 0; i < n; i++) {
+    const x = i * (BAR_W + BAR_GAP);
+    const amp = Math.max(1, (wavePeaks?.[i] ?? 0) * (h - 4));
+    waveCtx.fillStyle = (x + BAR_W / 2) / w <= p ? accent : line;
+    waveCtx.fillRect(x, mid - amp / 2, BAR_W, amp);
+  }
+  const px = Math.round(p * w);
+  waveCtx.fillStyle = accent;
+  waveCtx.fillRect(clamp(px, 0, w - 1), 0, 1, h);
+}
+new ResizeObserver(() => {
+  computePeaks();
+  paintWave(waveP);
+}).observe(waveEl);
+
+let waveDrag = false;
+const waveSeek = (e: PointerEvent): void => {
+  const r = waveEl.getBoundingClientRect();
+  pauseAnim();
+  seek(timeOf((e.clientX - r.left) / r.width));
+};
+waveEl.addEventListener("pointerdown", e => {
+  if (!anim.sym) return;
+  waveDrag = true;
+  waveEl.setPointerCapture(e.pointerId);
+  waveSeek(e);
+});
+waveEl.addEventListener("pointermove", e => waveDrag && waveSeek(e));
+waveEl.addEventListener("pointerup", () => (waveDrag = false));
+waveEl.addEventListener("pointercancel", () => (waveDrag = false));
+
 function render(): void {
   const K = anim.keys;
   const j = curStep();
@@ -76,9 +162,11 @@ function render(): void {
   if (anim.ctx.voiced) params.voicing = anim.t >= anim.voiceFrom && anim.t <= anim.voiceTo ? 1 : 0;
   vt.set(params, anim.clock);
   capEl.textContent = K[j].c;
+  mouth.seek((anim.t - anim.snd) / 1000); // front mouth at the same moment (while scrubbing / paused)
   const p = posOf(anim.t);
   scrub.value = String(Math.round(p * 1000));
   scrub.style.setProperty("--p", `calc(8px + (100% - 16px) * ${p.toFixed(4)})`);
+  paintWave(p);
   if (j !== anim.stepIdx) {
     anim.stepIdx = j;
     Array.from(dotsEl.children).forEach((d, i) => {
@@ -116,21 +204,20 @@ function stopAnim(): void {
   anim.raf = 0;
 }
 let loadToken = 0;
-const replayBtn = $<HTMLButtonElement>("#replay");
 function setLoading(on: boolean): void {
-  for (const b of [pauseBtn, replayBtn]) {
+  for (const b of [pauseBtn]) {
     b.classList.toggle("loading", on);
     b.disabled = on;
     b.setAttribute("aria-busy", String(on));
   }
-  pauseBtn.title = replayBtn.title = on ? "音频加载中…" : "";
+  pauseBtn.title = on ? "音频加载中…" : "";
 }
 const setPlayLabel = (playing: boolean): void => {
-  pauseBtn.textContent = playing ? "暂停" : "播放";
+  pauseBtn.textContent = playing ? "❚❚ 暂停" : "▶ 播放";
 };
 function pauseAnim(): void {
   stopAnim();
-  mouth.stop();
+  mouth.pause(); // the front mouth stays at the moment the side view stopped at
   setPlayLabel(false);
 }
 function resumeAnim(): void {
@@ -140,6 +227,8 @@ function resumeAnim(): void {
     seek(0); // finished: play again from the start
   }
   anim.playing = true;
+  // paused in the middle of the sound: pick the audio up where it was
+  if (anim.t > anim.snd) mouth.play((anim.t - anim.snd) / 1000);
   anim.last = performance.now();
   anim.raf = requestAnimationFrame(frame);
   setPlayLabel(true);
@@ -193,6 +282,14 @@ function startAnim(sym: string): void {
       if (token === loadToken) setLoading(false);
     });
   buildDots();
+  waveBuf = null;
+  computePeaks();
+  void mouth.wave(sym).then(buf => {
+    if (token !== loadToken) return;
+    waveBuf = buf;
+    computePeaks();
+    paintWave(waveP);
+  });
   // pick a sound and it waits at the start; press play to run it once
   render();
   setPlayLabel(false);
@@ -224,7 +321,6 @@ $("#slow").addEventListener("click", e => {
   b.classList.toggle("on", anim.speed !== 1);
   b.setAttribute("aria-pressed", String(anim.speed !== 1));
 });
-replayBtn.addEventListener("click", () => mouth.play());
 $("#sound").addEventListener("click", e => {
   const b = e.currentTarget as HTMLElement;
   mouth.muted = !mouth.muted;
