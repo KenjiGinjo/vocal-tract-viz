@@ -1,5 +1,7 @@
 # vocal-tract-viz
 
+[Live demo](https://kenjiginjo.github.io/vocal-tract-viz/) — IPA chart, click a sound to see the side-view animation.
+
 A mid-sagittal (side-view) model of the speech organs, drawn as SVG. It knows nothing about sounds or the IPA: give it a number for each moving part and it draws the head. TypeScript, zero runtime dependencies.
 
 ```ts
