@@ -26,8 +26,6 @@ export class VocalTract {
   private readonly parts: Record<PartName, SVGElement>;
   private params: VocalTractParams = { ...DEFAULTS };
   private clock = 0;
-  private voiced: boolean | null = null;
-
   constructor(host: HTMLElement) {
     host.innerHTML = buildMarkup(`vt${++counter}`);
     const svg = host.querySelector("svg");
@@ -140,10 +138,6 @@ export class VocalTract {
       this.attr("larynx", "transform", "translate(0,0)");
       this.attr("folds", "fill", "#c97b72");
       this.attr("buzz", "opacity", "0");
-    }
-    if (voiced !== this.voiced) {
-      this.parts.voice.textContent = voiced ? "声带振动" : "声带不振";
-      this.voiced = voiced;
     }
   }
 }

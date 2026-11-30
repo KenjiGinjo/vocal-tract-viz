@@ -142,6 +142,35 @@ export class Mouth {
     }).catch(() => this.freeze());
   }
 
+  /** True when the current sound can start right away (enough audio is buffered). */
+  isAudioReady(): boolean {
+    return !!this.entry && this.entry.audio.readyState >= 3;
+  }
+
+  /** Resolves true once the current sound's audio is buffered; false on error / timeout / no assets. */
+  audioReady(timeoutMs = 10000): Promise<boolean> {
+    const e = this.entry;
+    if (!e) return Promise.resolve(false);
+    const { audio } = e;
+    if (audio.readyState >= 3) return Promise.resolve(true);
+    return new Promise(resolve => {
+      const done = (ok: boolean): void => {
+        clearTimeout(timer);
+        audio.removeEventListener("canplay", onOk);
+        audio.removeEventListener("canplaythrough", onOk);
+        audio.removeEventListener("error", onErr);
+        resolve(ok);
+      };
+      const onOk = (): void => done(true);
+      const onErr = (): void => done(false);
+      const timer = setTimeout(() => done(false), timeoutMs);
+      audio.addEventListener("canplay", onOk);
+      audio.addEventListener("canplaythrough", onOk);
+      audio.addEventListener("error", onErr);
+      if (audio.readyState === 0 && audio.networkState !== 2) audio.load(); // 2 = already loading
+    });
+  }
+
   private stopLoop(): void {
     cancelAnimationFrame(this.raf);
     this.raf = 0;

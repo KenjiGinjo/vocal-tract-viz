@@ -54,7 +54,10 @@
   .panel { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 32px); overflow-y: auto; }
   .panel .sym { font-family: var(--font-ipa); font-size: 38px; font-weight: 700; color: var(--accent); line-height: 1; }
   .panel .nm { font-size: 15px; color: var(--muted); }
+  .vtag { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .vtag.on { color: var(--ochre); border-color: var(--ochre); }
   .head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .how { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted); }
   .vt { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
   .cap { margin: 0; font-size: 16px; font-weight: 700; min-height: 1.5em; }
   .front { display: flex; align-items: center; gap: 14px; }
@@ -80,5 +83,11 @@
   button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); min-width: 64px; }
   button.btn { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); padding: 8px 14px; }
   button.btn.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+  button.btn.loading { position: relative; color: transparent; cursor: progress; }
+  button.btn.loading::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; border-color: var(--line) var(--line) var(--line) var(--accent); animation: btn-spin .8s linear infinite; }
+  button.btn.primary.loading::after { border-color: color-mix(in srgb, var(--accent-ink) 35%, transparent); border-left-color: var(--accent-ink); }
+  button.btn:disabled:not(.loading) { opacity: .5; cursor: default; }
+  @keyframes btn-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { button.btn.loading::after { animation-duration: 2s; } }
   .empty { margin: 0; color: var(--muted); }
   [hidden] { display: none !important; }

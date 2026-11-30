@@ -15,7 +15,7 @@ const vt = VocalTract.create($("#diagram"));
 const scrub = $<HTMLInputElement>("#scrub");
 const dotsEl = $("#dots");
 const capEl = $("#cap");
-const pauseBtn = $("#pause");
+const pauseBtn = $<HTMLButtonElement>("#pause");
 const frontWrap = $("#frontWrap");
 const mouth = new Mouth($("#front"));
 
@@ -115,6 +115,16 @@ function stopAnim(): void {
   if (anim.raf) cancelAnimationFrame(anim.raf);
   anim.raf = 0;
 }
+let loadToken = 0;
+const replayBtn = $<HTMLButtonElement>("#replay");
+function setLoading(on: boolean): void {
+  for (const b of [pauseBtn, replayBtn]) {
+    b.classList.toggle("loading", on);
+    b.disabled = on;
+    b.setAttribute("aria-busy", String(on));
+  }
+  pauseBtn.title = replayBtn.title = on ? "音频加载中…" : "";
+}
 const setPlayLabel = (playing: boolean): void => {
   pauseBtn.textContent = playing ? "暂停" : "播放";
 };
@@ -169,9 +179,19 @@ function startAnim(sym: string): void {
   anim.voiceFrom = K[soundKey(sym)].t;
   anim.voiceTo = anim.voiceFrom + speechSpan(sp.off - sp.on);
   frontWrap.hidden = true;
-  void mouth.load(sym, sp.on).then(ok => {
-    if (anim.sym === sym) frontWrap.hidden = !ok;
-  });
+  // the animation can only start once the audio is buffered, or sound and mouth drift apart
+  const token = ++loadToken;
+  setLoading(true);
+  void mouth
+    .load(sym, sp.on)
+    .then(async ok => {
+      if (token !== loadToken) return;
+      frontWrap.hidden = !ok;
+      if (ok) await mouth.audioReady(); // on error / timeout we still unlock: the animation works without sound
+    })
+    .finally(() => {
+      if (token === loadToken) setLoading(false);
+    });
   buildDots();
   // pick a sound and it waits at the start; press play to run it once
   render();
@@ -204,7 +224,7 @@ $("#slow").addEventListener("click", e => {
   b.classList.toggle("on", anim.speed !== 1);
   b.setAttribute("aria-pressed", String(anim.speed !== 1));
 });
-$("#replay").addEventListener("click", () => mouth.play());
+replayBtn.addEventListener("click", () => mouth.play());
 $("#sound").addEventListener("click", e => {
   const b = e.currentTarget as HTMLElement;
   mouth.muted = !mouth.muted;
@@ -287,23 +307,35 @@ function openSide(sym: string, btn: HTMLElement): void {
   $("#stage").hidden = false;
   $("#sym").textContent = `/${sym}/`;
   $("#name").textContent = s.n;
+  const how = $("#how");
+  how.textContent = s.how;
+  how.hidden = false;
   $("#player").hidden = false;
   $("#restBtn").classList.remove("on");
   startAnim(sym);
+  // a property of the sound, not of the animation frame: shown statically
+  const vtag = $("#vtag");
+  vtag.textContent = anim.ctx.voiced ? "声带振动" : "声带不振";
+  vtag.classList.toggle("on", anim.ctx.voiced);
+  vtag.hidden = false;
 }
 // The default position on its own: no sound, no animation, just where everything starts from.
 function showRest(): void {
   stopAnim();
+  loadToken++;
+  setLoading(false);
   mouth.clear();
   frontWrap.hidden = true;
   anim.sym = null;
   anim.ctx = RESTING;
+  $("#vtag").hidden = true;
   clearSelection();
   $("#restBtn").classList.add("on");
   $("#empty").hidden = true;
   $("#stage").hidden = false;
   $("#sym").textContent = "默认";
   $("#name").textContent = "默认位置 · 嘴巴自然放松";
+  $("#how").hidden = true;
   $("#player").hidden = true;
   vt.reset();
   capEl.textContent = "还没发任何音，所有动画都从这个位置出发。";

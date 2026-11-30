@@ -21,7 +21,7 @@ const COL = {
 export const PART_NAMES = [
   "jaw", "tongue", "velum", "chinLine", "chinSkin",
   "airOral", "airNasal", "closure", "friction", "burst",
-  "folds", "larynx", "buzz", "voice",
+  "folds", "larynx", "buzz",
   "bridge", "bridgeFill", "bridgeLine",
   "upLip", "upLipFill", "upLipLine", "lowLip", "lowLipFill", "lowLipLine",
 ] as const;
@@ -126,8 +126,6 @@ export function buildMarkup(uid: string): string {
     `<text x="420" y="150" text-anchor="middle" font-size="28" fill="${COL.note}">鼻腔</text>`,
     `<text x="596" y="950" text-anchor="end" font-size="28" fill="${COL.note}">声带</text>`,
     `<path d="M 604,944 L 640,938" stroke="${COL.note}" stroke-width="2" opacity="0.7"/>`,
-    `<text data-part="voice" x="24" y="1034" font-size="30" fill="${COL.note}">声带不振</text>`,
-    `<text x="812" y="46" text-anchor="end" font-size="26" fill="${COL.note}">侧面 · 朝左</text>`,
     `</svg>`,
   ].join("");
 }
