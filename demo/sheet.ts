@@ -14,10 +14,9 @@ export interface Sheet {
 export function createSheet(playable: () => boolean): Sheet {
   const miniSym = $("#miniSym");
   const miniName = $("#miniName");
-  const miniPlay = $<HTMLButtonElement>("#miniPlay");
+  const miniLow = $("#miniLow");
   const sym = $("#sym");
   const name = $("#name");
-  const vtag = $("#vtag");
 
   const sheet: Sheet = {
     set(state) {
@@ -26,8 +25,8 @@ export function createSheet(playable: () => boolean): Sheet {
     },
     sync() {
       setText(miniSym, sym.textContent ?? "");
-      setText(miniName, [name.textContent, vtag.hidden ? "" : vtag.textContent].filter(Boolean).join(" · "));
-      miniPlay.hidden = !playable();
+      setText(miniName, name.textContent ?? "");
+      miniLow.hidden = !playable();
     },
   };
 

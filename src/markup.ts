@@ -19,7 +19,7 @@ const COL = {
 
 /** Every slot the model draws into. */
 export const PART_NAMES = [
-  "jaw", "tongue", "velum", "chinLine", "chinSkin",
+  "jaw", "tongue", "velum", "velumTop", "chinLine", "chinSkin",
   "airOral", "airNasal", "closure", "friction", "burst",
   "folds", "larynx", "buzz",
   "bridge", "bridgeFill", "bridgeLine",
@@ -117,6 +117,8 @@ function buildArt(): string {
     `<g data-part="velum">`,
     `<path fill="${COL.vel}" d="${VELUM_SHAPE}"/>`,
     `<path fill="${COL.uvu}" d="M748,345 C758,385 762,402 772,412 C782,418 792,410 797,398 L797,345 C780,325 758,330 748,345 Z"/>`,
+    // top edge: only outlined once the palate swings away from the hard-palate tail
+    `<path data-part="velumTop" opacity="0" fill="none" ${line} d="M590,303 L585,298 L665,262 L675,262"/>`,
     `<path fill="none" ${line} d="M675,262 C740,262 782,285 797,340 M590,303 C640,310 700,316 730,332 C750,347 758,385 772,412 C782,418 792,410 797,398"/>`,
     `</g>`,
 

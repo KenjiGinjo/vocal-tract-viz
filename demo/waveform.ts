@@ -2,8 +2,9 @@
    Each column asks the track which stretch of the audio it covers and shows the loudest sample there. */
 import { clamp } from "./dom";
 
-const BAR_W = 2;
-const BAR_GAP = 1;
+const BAR_W = 3;
+const BAR_GAP = 2;
+const KNOB_R = 7;
 
 export interface WaveTrack {
   /** Bar position (0..1) → time (ms) in the sound's timeline. */
@@ -20,6 +21,7 @@ export class Waveform {
   private p = 0;
   private accent = "#2563eb";
   private line = "#cbd5e1";
+  private surface = "#ffffff";
 
   /** `onSeek(p)` fires while the user drags over the wave; `canSeek` gates it. */
   constructor(
@@ -76,12 +78,25 @@ export class Waveform {
     const n = this.peaks?.length ?? this.columns(w);
     for (let i = 0; i < n; i++) {
       const x = i * (BAR_W + BAR_GAP);
-      const amp = Math.max(1, (this.peaks?.[i] ?? 0) * (h - 4));
+      const amp = Math.max(BAR_W, (this.peaks?.[i] ?? 0) * (h - 6));
       g.fillStyle = (x + BAR_W / 2) / w <= p ? this.accent : this.line;
-      g.fillRect(x, mid - amp / 2, BAR_W, amp);
+      g.beginPath();
+      g.roundRect(x, mid - amp / 2, BAR_W, amp, BAR_W / 2);
+      g.fill();
     }
-    g.fillStyle = this.accent;
-    g.fillRect(clamp(Math.round(p * w), 0, w - 1), 0, 1, h);
+    if (this.canSeek()) {
+      // the playhead: a thin line with a round knob, kept inside the canvas at both ends
+      const x = clamp(Math.round(p * w), KNOB_R + 1, w - KNOB_R - 1);
+      g.fillStyle = this.accent;
+      g.fillRect(x - 1, 0, 2, h);
+      g.beginPath();
+      g.arc(x, mid, KNOB_R, 0, Math.PI * 2);
+      g.fillStyle = this.surface;
+      g.fill();
+      g.lineWidth = 3;
+      g.strokeStyle = this.accent;
+      g.stroke();
+    }
     const now = String(Math.round(p * 100));
     if (el.getAttribute("aria-valuenow") !== now) el.setAttribute("aria-valuenow", now);
   }
@@ -94,6 +109,7 @@ export class Waveform {
     const css = getComputedStyle(this.el);
     this.accent = css.getPropertyValue("--accent").trim() || "#2563eb";
     this.line = css.getPropertyValue("--line").trim() || "#cbd5e1";
+    this.surface = css.getPropertyValue("--surface").trim() || "#ffffff";
   }
 
   private computePeaks(): void {

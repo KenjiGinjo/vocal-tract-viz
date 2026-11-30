@@ -8,17 +8,16 @@ import { Player } from "./player";
 import { createSheet } from "./sheet";
 import { loadTiming } from "./timing";
 
-const sheet = createSheet(() => player.loaded);
+const diagram = $("#diagram");
 const player = new Player({
-  vt: new VocalTract($("#diagram")),
+  vt: new VocalTract(diagram, { labels: false }),
   mouth: new Mouth($("#front")),
 });
+const sheet = createSheet(() => player.loaded);
 
 const sym = $("#sym");
 const nameEl = $("#name");
 const how = $("#how");
-const vtag = $("#vtag");
-const restBtn = $("#restBtn");
 
 function show(): void {
   $("#empty").hidden = true;
@@ -36,20 +35,13 @@ function openSound(symbol: string, btn: HTMLElement): void {
   how.textContent = s.how;
   how.hidden = false;
   $("#player").hidden = false;
-  restBtn.classList.remove("on");
   player.start(symbol);
-  // a property of the sound, not of the animation frame: shown statically
-  vtag.textContent = player.ctx.voiced ? "声带振动" : "声带不振";
-  vtag.classList.toggle("on", player.ctx.voiced);
-  vtag.hidden = false;
   sheet.set("open");
 }
 
 function showRest(): void {
   player.rest();
-  vtag.hidden = true;
   clearSelection();
-  restBtn.classList.add("on");
   show();
   sym.textContent = "默认";
   nameEl.textContent = "默认位置 · 嘴巴自然放松";
@@ -57,11 +49,6 @@ function showRest(): void {
   $("#player").hidden = true;
   sheet.sync();
 }
-
-restBtn.addEventListener("click", () => {
-  showRest();
-  sheet.set("open");
-});
 
 loadTiming();
 paintChart($("#chart"), openSound);

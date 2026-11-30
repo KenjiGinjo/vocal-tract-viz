@@ -41,19 +41,21 @@ export class Player {
   private loadToken = 0;
 
   private readonly miniPlay = $<HTMLButtonElement>("#miniPlay");
-  private readonly miniProg = $("#miniProg");
+  private readonly player = $("#player");
+  private readonly timeEl = $("#time");
+  private readonly miniTime = $("#miniTime");
   private readonly pauseBtn = $<HTMLButtonElement>("#pause");
   private readonly frontWrap = $("#frontWrap");
   private readonly wave: Waveform;
+  private readonly miniWave: Waveform;
 
   constructor({ vt, mouth }: PlayerOptions) {
     this.vt = vt;
     this.mouth = mouth;
-    this.wave = new Waveform(
-      $<HTMLCanvasElement>("#wave"),
-      () => this.sym !== null,
-      p => this.scrubTo(p),
-    );
+    const canSeek = (): boolean => this.sym !== null;
+    const scrub = (p: number): void => this.scrubTo(p);
+    this.wave = new Waveform($<HTMLCanvasElement>("#wave"), canSeek, scrub);
+    this.miniWave = new Waveform($<HTMLCanvasElement>("#miniWave"), canSeek, scrub); // the phone's mini bar keeps its own copy
     this.bind();
   }
 
@@ -77,7 +79,7 @@ export class Player {
     this.snd = Math.max(0, K[soundKey(sym)].t - sp.on);
     this.voiceFrom = K[soundKey(sym)].t;
     this.voiceTo = this.voiceFrom + speechSpan(sp.off - sp.on);
-    this.frontWrap.hidden = true;
+    this.setFront(false);
 
     // the animation can only start once the audio is buffered, or sound and mouth drift apart
     const token = ++this.loadToken;
@@ -86,16 +88,20 @@ export class Player {
       .load(sym, sp.on)
       .then(async ok => {
         if (token !== this.loadToken) return;
-        this.frontWrap.hidden = !ok;
+        this.setFront(ok);
         if (ok) await this.mouth.audioReady(); // on error / timeout we still unlock: the animation works without sound
       })
       .finally(() => {
         if (token === this.loadToken) this.setLoading(false);
       });
 
-    this.wave.setTrack({ timeOf: p => p * this.end, offsetMs: this.snd });
+    const track = { timeOf: (p: number) => p * this.end, offsetMs: this.snd };
+    this.wave.setTrack(track);
+    this.miniWave.setTrack(track);
     void this.mouth.wave(sym).then(buf => {
-      if (token === this.loadToken) this.wave.setBuffer(buf);
+      if (token !== this.loadToken) return;
+      this.wave.setBuffer(buf);
+      this.miniWave.setBuffer(buf);
     });
     this.render();
     this.setPlayLabel(false);
@@ -107,11 +113,11 @@ export class Player {
     this.loadToken++;
     this.setLoading(false);
     this.mouth.clear();
-    this.frontWrap.hidden = true;
+    this.setFront(false);
     this.sym = null;
     this.ctx = RESTING;
     this.vt.reset();
-    this.miniProg.style.width = "0";
+    this.showTime(0);
   }
 
   pause(): void {
@@ -180,10 +186,23 @@ export class Player {
 
     const p = this.t / this.end;
     this.wave.paint(p);
-    this.miniProg.style.width = `${(p * 100).toFixed(1)}%`;
+    this.miniWave.paint(p);
+    this.showTime(this.t);
+  }
+
+  /** The front pane keeps its place either way (so the layout doesn't jump); without assets it shows a placeholder. */
+  private setFront(has: boolean): void {
+    this.frontWrap.dataset.empty = String(!has);
+  }
+
+  private showTime(t: number): void {
+    const sec = (ms: number): string => (ms / 1000).toFixed(2);
+    this.timeEl.textContent = this.sym ? `${sec(t)} / ${sec(this.end)} s` : "0.00 / 0.00 s";
+    this.miniTime.textContent = `${sec(t)}s`;
   }
 
   private setLoading(on: boolean): void {
+    this.player.classList.toggle("loading", on);
     for (const b of [this.pauseBtn, this.miniPlay]) {
       b.classList.toggle("loading", on);
       b.disabled = on;
@@ -193,15 +212,17 @@ export class Player {
   }
 
   private setPlayLabel(playing: boolean): void {
-    this.pauseBtn.innerHTML = `${icon(playing ? "pause" : "play")}<span>${playing ? "暂停" : "播放"}</span>`;
-    this.pauseBtn.setAttribute("aria-label", playing ? "暂停" : "播放");
-    this.miniPlay.innerHTML = icon(playing ? "pause" : "play");
+    const label = playing ? "暂停" : "播放";
+    for (const b of [this.pauseBtn, this.miniPlay]) {
+      b.innerHTML = icon(playing ? "pause" : "play", 26);
+      b.setAttribute("aria-label", label);
+    }
   }
 
   private bind(): void {
     const { mouth } = this;
-    $("#slow").innerHTML = icon("slow");
-    $("#sound").innerHTML = icon("volume");
+    $("#slow").innerHTML = `${icon("slow", 18)}<span>0.5×</span>`;
+    $("#sound").innerHTML = icon("volume", 18);
     this.setPlayLabel(false);
 
     this.pauseBtn.addEventListener("click", () => (this.playing ? this.pause() : this.resume()));
@@ -218,7 +239,7 @@ export class Player {
       mouth.muted = !mouth.muted;
       b.classList.toggle("on", !mouth.muted);
       b.setAttribute("aria-pressed", String(!mouth.muted));
-      b.innerHTML = icon(mouth.muted ? "mute" : "volume");
+      b.innerHTML = icon(mouth.muted ? "mute" : "volume", 18);
       b.title = b.ariaLabel = mouth.muted ? "声音（已关）" : "声音";
     });
   }

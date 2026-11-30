@@ -57,26 +57,9 @@
   .grab, .mini, .scrim { display: none; }
   .panel .sym { font-family: var(--font-ipa); font-size: 38px; font-weight: 700; color: var(--accent); line-height: 1; }
   .panel .nm { font-size: 15px; color: var(--muted); }
-  .vtag { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; margin-left: auto; }
-  .vtag.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
   .head { display: flex; align-items: center; gap: 10px; }
   .head .nm { flex: 1; min-width: 0; }
   .how { margin: 0; font-size: 13px; line-height: 1.65; color: var(--muted); }
-  .vt { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
-  .figure { position: relative; }
-  .pip { position: absolute; left: 8px; bottom: 8px; width: 24%; display: flex; flex-direction: column; align-items: center; gap: 2px; }
-  .pip-view { width: 100%; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-  .pip-tag { font-size: 11px; color: var(--muted); background: var(--surface); padding: 0 6px; border-radius: 999px; line-height: 1.5; }
-  .player { display: flex; flex-direction: column; gap: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface-2) 40%, var(--surface)); }
-  .wave { display: block; width: calc(100% - 16px); height: 56px; margin: 0 8px; cursor: pointer; touch-action: none; }
-  .ctrls { display: flex; gap: 6px; align-items: center; }
-  .ctrls .sep { flex: none; width: 1px; height: 22px; background: var(--line); margin: 0 2px; }
-  .ctrls .btn { min-height: 40px; min-width: 40px; padding: 4px 10px; font-size: 15px; }
-  .ctrls .btn.icon, .mini .btn.icon { padding: 0; display: grid; place-items: center; }
-  .ctrls .btn.icon { flex: none; width: 40px; }
-  .ctrls .btn.primary { flex: 1; min-width: 0; padding: 4px 6px; display: inline-flex; align-items: center; justify-content: center; gap: 2px; font-weight: 700; white-space: nowrap; }
-  .ctrls .btn.primary svg { flex: none; }
-  .collapse svg, .mini .btn svg { display: block; }
   button.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); min-width: 64px; }
   button.btn { font: inherit; cursor: pointer; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); padding: 8px 14px; }
   button.btn.on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
@@ -86,6 +69,47 @@
   button.btn:disabled:not(.loading) { opacity: .5; cursor: default; }
   @keyframes btn-spin { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { button.btn.loading::after { animation-duration: 2s; } }
+  /* ---- board: side view + front view, two equal panes ---- */
+  .board { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    background: linear-gradient(#fcfbf8, #f1eee8); }
+  .pane { position: relative; margin: 0; min-width: 0; }
+  .pane + .pane { border-left: 1px solid #e0dcd3; }
+  .pane.side { aspect-ratio: 836 / 1060; }
+  .pane.side > div { position: absolute; inset: 0; }
+  .vt { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .vt > rect:first-of-type { fill: transparent; } /* the library's white backdrop: the board's own warm tone shows instead */
+  #front { position: absolute; inset: 0; }
+  /* the face is square and sits in the middle of the pane; its flat top edge fades out instead of ending in a hard line */
+  #front svg { position: absolute; left: 0; top: 50%; width: 100%; height: auto; aspect-ratio: 1; transform: translateY(-50%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 9%); mask-image: linear-gradient(to bottom, transparent 0, #000 9%); }
+  .cap { position: absolute; top: 10px; left: 12px; z-index: 1; font-size: 11px; line-height: 1.6; padding: 0 8px; border-radius: 999px;
+    color: #5b6b77; background: rgba(255,255,255,.88); border: 1px solid #ccd6dd; pointer-events: none; }
+  .pane.front[data-empty="true"]::after { content: "暂无正面图"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; color: #8b99a4;
+    background: repeating-linear-gradient(45deg, transparent 0 10px, rgba(0,0,0,.025) 10px 20px); }
+
+  /* ---- player: round play button + waveform (the scrubber), small chips below ---- */
+  .player { display: flex; flex-direction: column; gap: 6px; }
+  .p-main { display: flex; align-items: center; gap: 14px; }
+  .wave { flex: 1; min-width: 0; width: 100%; height: 56px; display: block; cursor: pointer; touch-action: none; border-radius: 8px; }
+  .player.loading .wave { opacity: .5; cursor: progress; }
+  .p-meta { display: flex; align-items: center; gap: 6px; padding-left: 66px; font-size: 12px; color: var(--muted); }
+  .time { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .play { flex: none; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+    background: var(--accent); color: var(--accent-ink); box-shadow: 0 2px 8px color-mix(in srgb, var(--accent) 35%, transparent);
+    transition: transform .12s ease, box-shadow .12s ease; }
+  .play svg { display: block; }
+  .play:hover { transform: scale(1.06); }
+  .play:active { transform: scale(.95); }
+  .play.loading { position: relative; color: transparent; background: var(--surface); box-shadow: inset 0 0 0 2px var(--line); cursor: progress; transform: none; }
+  .play.loading::after { content: ""; position: absolute; inset: 14px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--line); border-left-color: var(--accent); animation: btn-spin .8s linear infinite; }
+  .play:disabled:not(.loading) { opacity: .5; cursor: default; }
+  .chip { font: inherit; font-size: 12px; height: 32px; min-width: 32px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+    border-radius: 8px; border: 1px solid transparent; background: none; color: var(--muted); cursor: pointer; }
+  .chip:hover { background: var(--surface-2); }
+  .chip.on { color: var(--accent); background: var(--accent-soft); }
+  .chip svg { display: block; }
+  .play:focus-visible, .chip:focus-visible, .wave:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (pointer: coarse) { .chip { min-height: 40px; min-width: 40px; } }
   .empty { margin: 0; color: var(--muted); }
 
   /* <860px: the panel becomes a bottom sheet (open) that collapses to a mini bar */
@@ -102,11 +126,15 @@
     body[data-sheet="mini"] .panel { padding: 0; gap: 0; overflow: hidden; }
     body[data-sheet="mini"] .panel > .grab, body[data-sheet="mini"] .panel > #stage, body[data-sheet="mini"] .panel > .empty { display: none; }
     body[data-sheet="mini"] .mini { display: block; }
-    body[data-sheet="mini"] .wrap { padding-bottom: 110px; }
-    .mini .btn { min-width: 44px; min-height: 44px; }
-    .mini-prog { height: 3px; background: var(--line); }
-    .mini-prog i { display: block; height: 100%; width: 0; background: var(--accent); }
-    .mini-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); }
+    body[data-sheet="mini"] .wrap { padding-bottom: 140px; }
+    .collapse svg, .mini .btn svg { display: block; }
+    .mini .btn.icon { padding: 0; display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+    .mini-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px 0; }
+    .mini-low { display: flex; align-items: center; gap: 12px; padding: 4px 16px calc(12px + env(safe-area-inset-bottom)); }
+    .mini .play { width: 44px; height: 44px; }
+    .mini .play.loading::after { inset: 11px; }
+    .mini .wave { height: 40px; }
+    .mini-time { flex: none; min-width: 40px; text-align: right; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .mini-sym { font-family: var(--font-ipa); font-size: 24px; font-weight: 700; color: var(--accent); line-height: 1; }
     .mini-info { flex: 1; min-width: 0; display: flex; flex-direction: column; cursor: pointer; }
     .mini-nm { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

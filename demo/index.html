@@ -13,43 +13,49 @@
     <p class="sub">美式音标表。点一个音,看它的侧面发音动画。</p>
   </header>
   <div class="layout">
-    <section class="card groups" id="chart">
-      <div><button class="btn" type="button" id="restBtn">默认位置</button></div>
-    </section>
+    <section class="card groups" id="chart"></section>
     <aside class="card panel" id="panel">
       <div class="grab">
         <span class="grip" aria-hidden="true"></span>
         <button class="collapse" type="button" id="collapse" aria-label="收起" title="收起"></button>
       </div>
       <div class="mini" id="mini">
-        <div class="mini-prog" aria-hidden="true"><i id="miniProg"></i></div>
         <div class="mini-row">
           <span class="mini-sym" id="miniSym"></span>
           <div class="mini-info" id="miniInfo"><span class="mini-nm" id="miniName"></span></div>
-          <button class="btn icon" type="button" id="miniPlay" aria-label="播放 / 暂停"></button>
           <button class="btn icon" type="button" id="miniOpen" aria-label="展开面板"></button>
+        </div>
+        <div class="mini-low" id="miniLow">
+          <button class="play" type="button" id="miniPlay" aria-label="播放 / 暂停"></button>
+          <canvas class="wave" id="miniWave" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+          <span class="mini-time" id="miniTime">0.00s</span>
         </div>
       </div>
       <p class="empty" id="empty">点图表里的一个音。</p>
       <div id="stage" hidden>
         <div class="hd">
-          <div class="head"><span class="sym" id="sym"></span><span class="nm" id="name"></span><span class="vtag" id="vtag" hidden></span></div>
+          <div class="head"><span class="sym" id="sym"></span><span class="nm" id="name"></span></div>
           <p class="how" id="how" hidden></p>
         </div>
-        <div class="figure">
-          <div id="diagram"></div>
-          <div class="pip" id="frontWrap" hidden>
-            <div class="pip-view" id="front"></div>
-            <span class="pip-tag">正面</span>
-          </div>
+        <div class="board" id="board">
+          <figure class="pane side">
+            <figcaption class="cap">侧面</figcaption>
+            <div id="diagram"></div>
+          </figure>
+          <figure class="pane front" id="frontWrap" data-empty="true">
+            <figcaption class="cap">正面</figcaption>
+            <div id="front"></div>
+          </figure>
         </div>
         <div class="player" id="player" hidden>
-          <canvas class="wave" id="wave" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
-          <div class="ctrls">
-            <button class="btn primary" type="button" id="pause"></button>
-            <span class="sep" aria-hidden="true"></span>
-            <button class="btn icon" type="button" id="slow" aria-label="0.5× 慢放" title="0.5× 慢放" aria-pressed="false"></button>
-            <button class="btn icon on" type="button" id="sound" aria-label="声音" title="声音" aria-pressed="true"></button>
+          <div class="p-main">
+            <button class="play" type="button" id="pause"></button>
+            <canvas class="wave" id="wave" role="slider" tabindex="0" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></canvas>
+          </div>
+          <div class="p-meta">
+            <span class="time" id="time">0.00 / 0.00 s</span>
+            <button class="chip" type="button" id="slow" aria-label="0.5× 慢放" title="0.5× 慢放" aria-pressed="false"></button>
+            <button class="chip on" type="button" id="sound" aria-label="声音" title="声音" aria-pressed="true"></button>
           </div>
         </div>
       </div>

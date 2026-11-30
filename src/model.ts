@@ -192,6 +192,7 @@ export class VocalTract {
   private drawTongue(s: VocalTractParams): void {
     this.attr("tongue", "d", this.tongue(s.tongueFront, s.tongueHeight, s.tipLift, s.tipForward, SQUEEZE_PX * s.tongueSqueeze));
     this.attr("velum", "transform", `rotate(${round1(s.velumLower * VEL_DEG)},${VEL_PIVOT[0]},${VEL_PIVOT[1]})`);
+    this.attr("velumTop", "opacity", clamp(s.velumLower * 3, 0, 1).toFixed(2));
   }
 
   /** Lips pressed together for p b m; drawn forward and together when rounded; the lower one tucked for f v. */

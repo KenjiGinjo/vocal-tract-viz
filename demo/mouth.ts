@@ -118,6 +118,7 @@ export class Mouth {
     const svg = document.importNode(root, true) as unknown as SVGSVGElement;
     svg.setAttribute("width", "100%");
     svg.setAttribute("height", "100%");
+    svg.setAttribute("preserveAspectRatio", "xMidYMid meet"); // the whole face, centred in the pane
     svg.style.display = "block";
     for (const [id, fill] of Object.entries(SKIN)) svg.querySelector(`#${id}`)?.setAttribute("fill", fill);
     this.host.replaceChildren(svg);
