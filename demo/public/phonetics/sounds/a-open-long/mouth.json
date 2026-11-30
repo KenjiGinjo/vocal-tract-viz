@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 2
+    },
+    {
+      "offsetMs": 325,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 637.5,
+  "ipa": "/ɑː/",
+  "hint": "张大嘴的「啊」，唇不圆",
+  "how": "嘴张大，唇不圆。本站词库按 cot–caught 合流，把 father、saw、law、thought、caught 标成 /ɑː/（thought /θɑːt/，caught 与 cot 都是 /kɑːt/）。部分美式口音仍区分 /ɑː/ 与 /ɔː/。",
+  "words": [
+    "hot",
+    "father",
+    "stop"
+  ]
+}

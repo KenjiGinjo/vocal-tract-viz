@@ -1,0 +1,23 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 1
+    },
+    {
+      "offsetMs": 325,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 637.5,
+  "ipa": "/ə/",
+  "hint": "轻读的「厄」",
+  "how": "非重读、没有 r。又轻又短，唇形随前后音走。",
+  "words": [
+    "about"
+  ]
+}

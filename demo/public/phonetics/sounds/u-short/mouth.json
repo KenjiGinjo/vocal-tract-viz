@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 4
+    },
+    {
+      "offsetMs": 312,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 625,
+  "ipa": "/ʊ/",
+  "hint": "短「乌」",
+  "how": "唇稍圆，肌肉松。",
+  "words": [
+    "book",
+    "look",
+    "good"
+  ]
+}

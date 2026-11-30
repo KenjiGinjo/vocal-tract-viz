@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 18
+    },
+    {
+      "offsetMs": 262,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 575,
+  "ipa": "/v/",
+  "hint": "齿唇浊音",
+  "how": "同一口型，声带振。",
+  "words": [
+    "very",
+    "have",
+    "love"
+  ]
+}

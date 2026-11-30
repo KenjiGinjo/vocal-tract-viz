@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 7
+    },
+    {
+      "offsetMs": 262,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 575,
+  "ipa": "/w/",
+  "hint": "双唇收圆",
+  "how": "双唇收圆，很快滑开。牙齿不碰唇。",
+  "words": [
+    "we",
+    "what",
+    "water"
+  ]
+}

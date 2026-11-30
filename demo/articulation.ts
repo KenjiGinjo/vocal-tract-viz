@@ -162,6 +162,13 @@ export function timeline(sym: string): Key[] {
   return K;
 }
 
+/** Index of the key where the sound itself begins: when the mouth arrives, or the release for stops/affricates, the tap for a flap. */
+export function soundKey(sym: string): number {
+  const a = SOUND[sym].a;
+  if (a.t === "c" && (a.m === "plosive" || a.m === "affricate" || a.m === "flap")) return 3;
+  return 1;
+}
+
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** The state at time `t` (ms), eased between keys; loops past the end. */

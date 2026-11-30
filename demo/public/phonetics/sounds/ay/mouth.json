@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 4
+    },
+    {
+      "offsetMs": 206.25,
+      "visemeId": 6
+    },
+    {
+      "offsetMs": 312,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 625,
+  "ipa": "/eɪ/",
+  "hint": "「埃—衣」",
+  "how": "从比 /e/ 更高、更紧的口型滑向 /ɪ/。滑不到位，就会听成单元音。",
+  "words": [
+    "day",
+    "name",
+    "say"
+  ]
+}

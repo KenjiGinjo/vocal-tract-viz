@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 19
+    },
+    {
+      "offsetMs": 287,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 600,
+  "ipa": "/n/",
+  "hint": "舌尖鼻音",
+  "how": "舌尖抵上齿龈，气从鼻腔出。",
+  "words": [
+    "no",
+    "sun",
+    "name"
+  ]
+}

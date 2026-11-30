@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 3
+    },
+    {
+      "offsetMs": 262.5,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 487,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 800,
+  "ipa": "/ɔːr/",
+  "hint": "圆唇「哦」加 r",
+  "how": "圆唇，后面接 /r/。不是 mar /mɑːr/。horse 是 /hɔːrs/，north 是 /nɔːrθ/。",
+  "words": [
+    "more",
+    "door",
+    "horse"
+  ]
+}

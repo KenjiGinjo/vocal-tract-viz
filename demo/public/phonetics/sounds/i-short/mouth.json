@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 6
+    },
+    {
+      "offsetMs": 287,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 600,
+  "ipa": "/ɪ/",
+  "hint": "松的短「衣」",
+  "how": "同样偏前，嘴放松，收得短。sheep /ʃiːp/ 和 ship /ʃɪp/ 的差别主要在松紧，不只是拖不拖长。",
+  "words": [
+    "sit",
+    "ship",
+    "six"
+  ]
+}

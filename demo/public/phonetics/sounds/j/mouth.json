@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 6
+    },
+    {
+      "offsetMs": 325,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 637.5,
+  "ipa": "/j/",
+  "hint": "像「耶」的开头",
+  "how": "舌面抬向硬腭。yes 是 /jes/。字母 j 在 just /dʒʌst/ 里是 /dʒ/。",
+  "words": [
+    "yes",
+    "you",
+    "year"
+  ]
+}

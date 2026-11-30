@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 1
+    },
+    {
+      "offsetMs": 337,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 650,
+  "ipa": "/æ/",
+  "hint": "开口较大的前元音",
+  "how": "嘴张得比 /e/ 更大，舌尖抵下齿。不要读成拼音「爱」。",
+  "words": [
+    "cat",
+    "bad",
+    "hat"
+  ]
+}

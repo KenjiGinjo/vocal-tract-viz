@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 2
+    },
+    {
+      "offsetMs": 287.5,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 525,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 837.5,
+  "ipa": "/ɑːr/",
+  "hint": "「啊」后面有 r",
+  "how": "/ɑː/ 后面接 /r/。读成「卡」就丢了 r。",
+  "words": [
+    "car",
+    "far",
+    "star"
+  ]
+}

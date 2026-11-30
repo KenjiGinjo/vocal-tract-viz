@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 19
+    },
+    {
+      "offsetMs": 175,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 487.5,
+  "ipa": "/d/",
+  "hint": "舌尖浊音",
+  "how": "浊音，声带振。",
+  "words": [
+    "did",
+    "dog",
+    "red"
+  ]
+}

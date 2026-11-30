@@ -1,0 +1,159 @@
+/* Front view of the mouth + audio, from VocalAce's static assets (demo/public/phonetics/sounds/<slug>/):
+   mouth.svg (SMIL animation), mouth.mp3, mouth.json (visemes). The SVG's own clock is driven by the audio's. */
+
+interface Viseme {
+  offsetMs: number;
+  visemeId: number;
+}
+interface Meta {
+  visemes: Viseme[];
+  audioDurationMs: number;
+}
+interface Entry {
+  svg: string;
+  meta: Meta;
+  audio: HTMLAudioElement;
+}
+
+/* ---- IPA → asset folder (same rules as VocalAce's `ipaToSlug`) ---- */
+const SEQUENCES: [string, string][] = [
+  ["ɑːr", "ar-open-long"], ["ɔːr", "or-round-long"], ["ɝː", "er-stressed-long"], ["ɑː", "a-open-long"],
+  ["iː", "i-long"], ["uː", "u-long"], ["eɪ", "ay"], ["aɪ", "a-eye"], ["ɔɪ", "oi"], ["aʊ", "a-ow"], ["oʊ", "o-oh"],
+  ["ɪr", "i-short-r"], ["ʊr", "u-shortr"], ["tʃ", "ch"], ["dʒ", "j-consonant"], ["t̬", "t-flap"],
+];
+const CHARS: Record<string, string> = {
+  ɪ: "i-short", æ: "ae", ʊ: "u-short", ʌ: "uh", ə: "schwa", ɝ: "er-stressed", ɚ: "er-unstressed",
+  ɑ: "a-open", ɔ: "aw", ʃ: "sh", ʒ: "zh", θ: "th-voiceless", ð: "th-voiced", ŋ: "ng", ɡ: "g",
+};
+
+export function slugOf(sym: string): string {
+  let s = sym;
+  for (const [from, to] of SEQUENCES) s = s.split(from).join(to);
+  let out = "";
+  for (const ch of s) out += CHARS[ch] ?? (/[a-z0-9-]/i.test(ch) ? ch.toLowerCase() : "-");
+  return out.replace(/-+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+}
+
+const base = (slug: string): string => `phonetics/sounds/${slug}`;
+
+/** Azure's SVG starts its SMIL at ~0.5 s while speech starts ~0.1 s into the audio: pull it forward. */
+function alignSvg(svg: string, visemes: Viseme[]): string {
+  const speech = visemes.find(v => v.visemeId !== 0);
+  const target = speech ? speech.offsetMs / 1000 : 0;
+  let lead = Infinity;
+  for (const m of svg.matchAll(/\bbegin="(\d+(?:\.\d+)?|\.\d+)s"/g)) lead = Math.min(lead, Number(m[1]));
+  if (!Number.isFinite(lead) || lead <= 0 || Math.abs(lead - target) < 0.02) return svg;
+  return svg.split(`begin="${lead}s"`).join(`begin="${Number(target.toFixed(4))}s"`);
+}
+
+export class Mouth {
+  private entry: Entry | null = null;
+  private svg: SVGSVGElement | null = null;
+  private raf = 0;
+  private gen = 0;
+  private loadId = 0;
+  private readonly cache = new Map<string, Promise<Entry>>();
+  /** Sound on/off (the front view still animates without it only while playing). */
+  muted = false;
+
+  constructor(private readonly host: HTMLElement) {}
+
+  private fetchEntry(slug: string): Promise<Entry> {
+    let p = this.cache.get(slug);
+    if (!p) {
+      p = (async () => {
+        const [svg, json] = await Promise.all([
+          fetch(`${base(slug)}/mouth.svg`).then(r => { if (!r.ok) throw new Error(slug); return r.text(); }),
+          fetch(`${base(slug)}/mouth.json`).then(r => { if (!r.ok) throw new Error(slug); return r.json() as Promise<Meta>; }),
+        ]);
+        const audio = new Audio(`${base(slug)}/mouth.mp3`);
+        audio.preload = "auto";
+        return { svg: alignSvg(svg, json.visemes ?? []), meta: json, audio };
+      })();
+      p.catch(() => this.cache.delete(slug));
+      this.cache.set(slug, p);
+    }
+    return p;
+  }
+
+  private mount(svgXml: string): void {
+    const doc = new DOMParser().parseFromString(svgXml, "image/svg+xml");
+    const root = doc.documentElement;
+    if (doc.querySelector("parsererror") || root.localName.toLowerCase() !== "svg") throw new Error("bad svg");
+    root.querySelectorAll("script").forEach(s => s.remove());
+    const svg = document.importNode(root, true) as unknown as SVGSVGElement;
+    svg.setAttribute("width", "100%");
+    svg.setAttribute("height", "100%");
+    svg.style.display = "block";
+    this.host.replaceChildren(svg);
+    this.svg = svg;
+    this.freeze();
+  }
+
+  private freeze(): void {
+    try {
+      this.svg?.pauseAnimations();
+      this.svg?.setCurrentTime(0);
+    } catch { /* SMIL unsupported */ }
+  }
+
+  /** Show the mouth of `sym` at rest. Resolves when it is ready; false if the assets are missing. */
+  async load(sym: string): Promise<boolean> {
+    this.stop();
+    const id = ++this.loadId;
+    this.entry = null;
+    try {
+      const e = await this.fetchEntry(slugOf(sym));
+      if (id !== this.loadId) return false;
+      this.entry = e;
+      this.mount(e.svg);
+      return true;
+    } catch {
+      if (id === this.loadId) this.host.replaceChildren();
+      return false;
+    }
+  }
+
+  /** Play the sound from the start, with the front mouth following the audio clock. */
+  play(): void {
+    const e = this.entry;
+    if (!e || !this.svg) return;
+    this.stopLoop();
+    const id = ++this.gen;
+    const { audio } = e;
+    audio.pause();
+    audio.currentTime = 0;
+    audio.muted = this.muted;
+    const tick = (): void => {
+      if (id !== this.gen) return;
+      try { this.svg?.setCurrentTime(audio.currentTime); } catch { /* ignore */ }
+      if (audio.ended) return this.freeze();
+      this.raf = requestAnimationFrame(tick);
+    };
+    audio.play().then(() => {
+      if (id !== this.gen) return audio.pause();
+      this.raf = requestAnimationFrame(tick);
+    }).catch(() => this.freeze());
+  }
+
+  private stopLoop(): void {
+    cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+
+  /** Stop the sound and put the mouth back at its first frame. */
+  stop(): void {
+    this.stopLoop();
+    this.gen++;
+    this.entry?.audio.pause();
+    this.freeze();
+  }
+
+  clear(): void {
+    this.loadId++;
+    this.stop();
+    this.entry = null;
+    this.svg = null;
+    this.host.replaceChildren();
+  }
+}

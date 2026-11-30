@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 19
+    },
+    {
+      "offsetMs": 250,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 562.5,
+  "ipa": "/θ/",
+  "hint": "咬舌清音",
+  "how": "舌尖轻放在上下齿之间。不是 /s/。",
+  "words": [
+    "think",
+    "three",
+    "mouth"
+  ]
+}

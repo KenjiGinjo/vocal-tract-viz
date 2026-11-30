@@ -1,0 +1,28 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 4
+    },
+    {
+      "offsetMs": 300,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 500,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 812.5,
+  "ipa": "/ʊr/",
+  "hint": "「乌」接 r",
+  "how": "一个音节里的 /ʊ/ 接 /r/。sure 是 /ʃʊr/。",
+  "words": [
+    "sure",
+    "tour"
+  ]
+}

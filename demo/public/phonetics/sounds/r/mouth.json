@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 300,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 612.5,
+  "ipa": "/r/",
+  "hint": "舌头不碰上齿龈",
+  "how": "舌尖不抵上齿龈。舌尖上翘，或舌面拱起、舌尖放下，都是这个音。不要用拼音 r 代替。",
+  "words": [
+    "red",
+    "right",
+    "run"
+  ]
+}

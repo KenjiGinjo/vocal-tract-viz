@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 6
+    },
+    {
+      "offsetMs": 287.5,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 500,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 812.5,
+  "ipa": "/ɪr/",
+  "hint": "「衣」接 r",
+  "how": "一个音节里的 /ɪ/ 接 /r/。不是先读完再另起一个音。",
+  "words": [
+    "here",
+    "dear",
+    "near"
+  ]
+}

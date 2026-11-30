@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 112.5,
+      "visemeId": 21
+    },
+    {
+      "offsetMs": 200,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 512.5,
+  "ipa": "/b/",
+  "hint": "双唇浊音",
+  "how": "浊音，声带振。",
+  "words": [
+    "bad",
+    "boy",
+    "book"
+  ]
+}

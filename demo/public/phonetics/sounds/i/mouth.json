@@ -1,0 +1,24 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 85.714,
+      "visemeId": 6
+    },
+    {
+      "offsetMs": 255,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 463.1875,
+  "ipa": "/i/",
+  "hint": "词尾轻读的「衣」",
+  "how": "比 /iː/ 松，不要拉长。city、very、happy 词尾是这个音，不是 /ɪ/，也不是 /ə/。",
+  "words": [
+    "city",
+    "very"
+  ]
+}

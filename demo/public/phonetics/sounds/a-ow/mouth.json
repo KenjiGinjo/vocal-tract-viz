@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 9
+    },
+    {
+      "offsetMs": 387,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 700,
+  "ipa": "/aʊ/",
+  "hint": "「啊—乌」",
+  "how": "从张口滑向 /ʊ/。",
+  "words": [
+    "now",
+    "house",
+    "out"
+  ]
+}

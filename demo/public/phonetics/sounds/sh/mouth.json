@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 16
+    },
+    {
+      "offsetMs": 312,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 625,
+  "ipa": "/ʃ/",
+  "hint": "「师」，清音",
+  "how": "舌面抬向硬腭，嘴唇稍圆，声带不振。",
+  "words": [
+    "she",
+    "ship",
+    "fish"
+  ]
+}

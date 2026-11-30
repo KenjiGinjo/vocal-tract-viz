@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 20
+    },
+    {
+      "offsetMs": 175,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 487.5,
+  "ipa": "/ɡ/",
+  "hint": "舌根浊音",
+  "how": "浊音，声带振。go 是 /ɡoʊ/。",
+  "words": [
+    "go",
+    "give",
+    "dog"
+  ]
+}

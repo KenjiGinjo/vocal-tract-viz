@@ -1,7 +1,8 @@
 import { CONTACT, VocalTract } from "vocal-tract-viz";
 import "./style.css";
 import { CHART, SOUND, VOICELESS, type Cell } from "./data";
-import { contextFor, RESTING, sampleTimeline, timeline, toParams, type Context, type Key } from "./articulation";
+import { contextFor, RESTING, sampleTimeline, soundKey, timeline, toParams, type Context, type Key } from "./articulation";
+import { Mouth } from "./mouth";
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -15,6 +16,8 @@ const scrub = $<HTMLInputElement>("#scrub");
 const dotsEl = $("#dots");
 const capEl = $("#cap");
 const pauseBtn = $("#pause");
+const frontWrap = $("#frontWrap");
+const mouth = new Mouth($("#front"));
 
 /* ---- player: the timeline can be played, scrubbed and stepped through ----
    anim.t is the position in the sound's timeline (ms); anim.clock only drives the
@@ -28,6 +31,7 @@ const anim = {
   t: 0,
   end: 1,
   dup: false,
+  snd: 0, // timeline position (ms) where the audio starts
   clock: 0,
   last: 0,
   speed: 1,
@@ -77,12 +81,18 @@ function seek(t: number): void {
   anim.t = clamp(t, 0, anim.end - 0.5);
   render();
 }
+/** Did the playhead pass `at` going from `a` to `b` (looping past the end)? */
+function crossed(a: number, b: number, at: number): boolean {
+  return b >= a ? a < at && at <= b : at > a || at <= b;
+}
 function frame(now: number): void {
   if (!anim.playing) return;
   const dt = Math.min(now - anim.last, 100);
   anim.last = now;
   anim.clock += dt;
-  anim.t = (anim.t + dt * anim.speed) % anim.end;
+  const prev = anim.t;
+  anim.t = (prev + dt * anim.speed) % anim.end;
+  if (crossed(prev, anim.t, anim.snd)) mouth.play();
   render();
   anim.raf = requestAnimationFrame(frame);
 }
@@ -96,6 +106,7 @@ const setPlayLabel = (playing: boolean): void => {
 };
 function pauseAnim(): void {
   stopAnim();
+  mouth.stop();
   setPlayLabel(false);
 }
 function resumeAnim(): void {
@@ -134,6 +145,11 @@ function startAnim(sym: string): void {
   anim.clock = 0;
   anim.stepIdx = -1;
   anim.ctx = contextFor(sym, p => CONTACT[p]);
+  anim.snd = K[soundKey(sym)].t;
+  frontWrap.hidden = true;
+  void mouth.load(sym).then(ok => {
+    if (anim.sym === sym) frontWrap.hidden = !ok;
+  });
   buildDots();
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
     seek(K[2] ? K[2].t : 500);
@@ -171,6 +187,13 @@ $("#slow").addEventListener("click", e => {
   anim.speed = anim.speed === 1 ? 0.5 : 1;
   b.classList.toggle("on", anim.speed !== 1);
   b.setAttribute("aria-pressed", String(anim.speed !== 1));
+});
+$("#replay").addEventListener("click", () => mouth.play());
+$("#sound").addEventListener("click", e => {
+  const b = e.currentTarget as HTMLElement;
+  mouth.muted = !mouth.muted;
+  b.classList.toggle("on", !mouth.muted);
+  b.setAttribute("aria-pressed", String(!mouth.muted));
 });
 dotsEl.addEventListener("click", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(".dot");
@@ -255,6 +278,8 @@ function openSide(sym: string, btn: HTMLElement): void {
 // The default position on its own: no sound, no animation, just where everything starts from.
 function showRest(): void {
   stopAnim();
+  mouth.clear();
+  frontWrap.hidden = true;
   anim.sym = null;
   anim.ctx = RESTING;
   clearSelection();

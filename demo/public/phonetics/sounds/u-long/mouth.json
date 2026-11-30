@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 112.5,
+      "visemeId": 7
+    },
+    {
+      "offsetMs": 362,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 675,
+  "ipa": "/uː/",
+  "hint": "长「乌」",
+  "how": "双唇收圆，肌肉紧。",
+  "words": [
+    "too",
+    "food",
+    "blue"
+  ]
+}

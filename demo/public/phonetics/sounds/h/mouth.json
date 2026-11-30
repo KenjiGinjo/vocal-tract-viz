@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 12
+    },
+    {
+      "offsetMs": 250,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 562.5,
+  "ipa": "/h/",
+  "hint": "一口气",
+  "how": "开口前送一口气，声带不振。",
+  "words": [
+    "hat",
+    "he",
+    "home"
+  ]
+}

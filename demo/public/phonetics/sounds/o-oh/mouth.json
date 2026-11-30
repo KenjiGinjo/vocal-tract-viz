@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 8
+    },
+    {
+      "offsetMs": 262.5,
+      "visemeId": 4
+    },
+    {
+      "offsetMs": 425,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 737.5,
+  "ipa": "/oʊ/",
+  "hint": "「欧—乌」",
+  "how": "从圆唇中元音滑向 /ʊ/。",
+  "words": [
+    "go",
+    "home",
+    "no"
+  ]
+}

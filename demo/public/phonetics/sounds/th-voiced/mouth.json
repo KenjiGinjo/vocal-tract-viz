@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 17
+    },
+    {
+      "offsetMs": 250,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 562.5,
+  "ipa": "/ð/",
+  "hint": "咬舌浊音",
+  "how": "同一口型，声带振。不是 /d/。",
+  "words": [
+    "this",
+    "that",
+    "mother"
+  ]
+}

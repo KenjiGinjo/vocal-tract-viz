@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 14
+    },
+    {
+      "offsetMs": 300,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 612.5,
+  "ipa": "/l/",
+  "hint": "舌尖抵住",
+  "how": "舌尖抵上齿龈，气从舌头两侧出。词尾（feel、ball）舌根再抬高。",
+  "words": [
+    "leg",
+    "like",
+    "ball"
+  ]
+}

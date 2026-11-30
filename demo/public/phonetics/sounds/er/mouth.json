@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 4
+    },
+    {
+      "offsetMs": 362.5,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 575,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 887.5,
+  "ipa": "/er/",
+  "hint": "「埃」接 r",
+  "how": "/e/ 接 /r/。care 是 /ker/。",
+  "words": [
+    "hair",
+    "care",
+    "there"
+  ]
+}

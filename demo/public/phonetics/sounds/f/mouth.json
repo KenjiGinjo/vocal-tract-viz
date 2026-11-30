@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 18
+    },
+    {
+      "offsetMs": 275,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 587.5,
+  "ipa": "/f/",
+  "hint": "齿唇清音",
+  "how": "上齿轻碰下唇，气流从齿间挤出，声带不振。",
+  "words": [
+    "five",
+    "fish",
+    "off"
+  ]
+}

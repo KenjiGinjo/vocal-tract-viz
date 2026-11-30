@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 5
+    },
+    {
+      "offsetMs": 350,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 662.5,
+  "ipa": "/ɝː/",
+  "hint": "重读、卷舌的「厄」",
+  "how": "重读的卷舌元音，和 /r/ 同一类舌位，舌尖不抵上齿龈，但仍然是一个元音。turn 是 /tɝːn/。",
+  "words": [
+    "bird",
+    "her",
+    "turn"
+  ]
+}

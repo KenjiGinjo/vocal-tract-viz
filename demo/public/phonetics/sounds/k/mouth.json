@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 125,
+      "visemeId": 20
+    },
+    {
+      "offsetMs": 262,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 575,
+  "ipa": "/k/",
+  "hint": "舌根清音",
+  "how": "词首要送气。s 后面（sky /skaɪ/）送气弱，接近浊音，但仍然是清音。",
+  "words": [
+    "cat",
+    "key",
+    "back"
+  ]
+}

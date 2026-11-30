@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 19
+    },
+    {
+      "offsetMs": 200,
+      "visemeId": 16
+    },
+    {
+      "offsetMs": 300,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 612.5,
+  "ipa": "/dʒ/",
+  "hint": "「句」的开头",
+  "how": "同一口型，声带振。字母 j 多半是这个音，不是 /j/。",
+  "words": [
+    "just",
+    "change",
+    "age"
+  ]
+}

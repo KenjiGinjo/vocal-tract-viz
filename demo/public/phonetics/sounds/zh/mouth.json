@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 16
+    },
+    {
+      "offsetMs": 287,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 600,
+  "ipa": "/ʒ/",
+  "hint": "舌面摩擦，浊音",
+  "how": "同一口型，声带振。",
+  "words": [
+    "vision",
+    "leisure",
+    "usual"
+  ]
+}

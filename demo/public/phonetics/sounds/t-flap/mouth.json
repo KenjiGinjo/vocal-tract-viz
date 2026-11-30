@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 112.5,
+      "visemeId": 19
+    },
+    {
+      "offsetMs": 225,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 537.5,
+  "ipa": "/t̬/",
+  "hint": "轻轻弹一下",
+  "how": "拼写是 t，两个元音之间、后面不重读。不是词首的 /t/。",
+  "words": [
+    "city",
+    "water",
+    "latter"
+  ]
+}

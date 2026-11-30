@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 10
+    },
+    {
+      "offsetMs": 412,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 725,
+  "ipa": "/ɔɪ/",
+  "hint": "「哦—衣」",
+  "how": "从圆唇滑向 /ɪ/。",
+  "words": [
+    "boy",
+    "coin",
+    "toy"
+  ]
+}

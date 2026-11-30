@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 15
+    },
+    {
+      "offsetMs": 337,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 650,
+  "ipa": "/s/",
+  "hint": "嘶音，清",
+  "how": "舌尖靠近上齿龈，留一条缝，声带不振。",
+  "words": [
+    "see",
+    "sun",
+    "bus"
+  ]
+}

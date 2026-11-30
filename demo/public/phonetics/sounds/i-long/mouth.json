@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 6
+    },
+    {
+      "offsetMs": 337,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 650,
+  "ipa": "/iː/",
+  "hint": "紧的长「衣」",
+  "how": "嘴角拉开，舌位高，肌肉绷紧。",
+  "words": [
+    "see",
+    "tea",
+    "eat"
+  ]
+}

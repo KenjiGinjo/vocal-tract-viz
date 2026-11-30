@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 1
+    },
+    {
+      "offsetMs": 287,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 600,
+  "ipa": "/ʌ/",
+  "hint": "短促的「啊」",
+  "how": "重读的中元音，短促，唇不圆。和 /ə/ 口型接近，差别主要在重读还是轻读。",
+  "words": [
+    "cup",
+    "but",
+    "sun"
+  ]
+}

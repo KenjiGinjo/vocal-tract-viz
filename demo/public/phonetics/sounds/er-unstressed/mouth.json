@@ -1,0 +1,29 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 1
+    },
+    {
+      "offsetMs": 250,
+      "visemeId": 13
+    },
+    {
+      "offsetMs": 437,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 750,
+  "ipa": "/ɚ/",
+  "hint": "轻读、卷舌的「厄」",
+  "how": "同一个卷舌元音，用在非重读音节。teacher /ˈtiː.tʃɚ/ 的第二个音节也是它，不是单独的 /ə/。",
+  "words": [
+    "mother",
+    "teacher",
+    "sister"
+  ]
+}

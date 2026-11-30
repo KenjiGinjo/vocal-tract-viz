@@ -1,0 +1,25 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 4
+    },
+    {
+      "offsetMs": 337,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 650,
+  "ipa": "/e/",
+  "hint": "类似「埃」",
+  "how": "嘴再张开一档。这不是双元音 /eɪ/。",
+  "words": [
+    "bed",
+    "get",
+    "red"
+  ]
+}
