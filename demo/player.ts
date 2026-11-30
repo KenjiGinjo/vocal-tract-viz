@@ -1,4 +1,4 @@
-/* The player: a sound's timeline can be played once, scrubbed and stepped through.
+/* The player: a sound's timeline can be played once and scrubbed.
    `t` is the position in the sound's timeline (ms); `clock` only drives the small jitters
    (airflow dashes, vocal-fold buzz) and keeps running at normal speed. */
 import { CONTACT, type VocalTract } from "vocal-tract-viz";
@@ -6,8 +6,7 @@ import {
   contextFor, RESTING, sampleTimeline, soundKey, speechSpan, timeline, toParams,
   type Context, type Key,
 } from "./articulation";
-import { posOf, stepAt, timeOf } from "./axis";
-import { $, clamp, setText } from "./dom";
+import { $, clamp } from "./dom";
 import { icon } from "./icons";
 import type { Mouth } from "./mouth";
 import { speechOf } from "./timing";
@@ -16,8 +15,6 @@ import { Waveform } from "./waveform";
 export interface PlayerOptions {
   vt: VocalTract;
   mouth: Mouth;
-  /** Called when the step in view (and so the caption) changes. */
-  onStep: () => void;
 }
 
 export class Player {
@@ -27,15 +24,12 @@ export class Player {
 
   private readonly vt: VocalTract;
   private readonly mouth: Mouth;
-  private readonly onStep: () => void;
 
   private raf = 0;
   private playing = false;
   private keys: Key[] = [];
   private t = 0;
   private end = 1;
-  /** The closing rest is the opening rest again, so it carries the same number. */
-  private dup = false;
   /** Timeline position (ms) where the audio starts. */
   private snd = 0;
   /** The sound part: where the vocal folds buzz, if the sound is voiced. */
@@ -44,24 +38,17 @@ export class Player {
   private clock = 0;
   private last = 0;
   private speed = 1;
-  private stepIdx = -1;
   private loadToken = 0;
 
-  private readonly scrub = $<HTMLInputElement>("#scrub");
-  private readonly dotsEl = $("#dots");
-  private readonly capEl = $("#cap");
-  private readonly capN = $("#capN");
-  private readonly capC = $("#capC");
   private readonly miniPlay = $<HTMLButtonElement>("#miniPlay");
   private readonly miniProg = $("#miniProg");
   private readonly pauseBtn = $<HTMLButtonElement>("#pause");
   private readonly frontWrap = $("#frontWrap");
   private readonly wave: Waveform;
 
-  constructor({ vt, mouth, onStep }: PlayerOptions) {
+  constructor({ vt, mouth }: PlayerOptions) {
     this.vt = vt;
     this.mouth = mouth;
-    this.onStep = onStep;
     this.wave = new Waveform(
       $<HTMLCanvasElement>("#wave"),
       () => this.sym !== null,
@@ -83,10 +70,8 @@ export class Player {
     this.sym = sym;
     this.keys = K;
     this.end = K[K.length - 1].t;
-    this.dup = K[K.length - 1].c === K[0].c;
     this.t = 0;
     this.clock = 0;
-    this.stepIdx = -1;
     this.ctx = contextFor(sym, p => CONTACT[p]);
     // start the audio early enough that its speech lands on that key
     this.snd = Math.max(0, K[soundKey(sym)].t - sp.on);
@@ -108,8 +93,7 @@ export class Player {
         if (token === this.loadToken) this.setLoading(false);
       });
 
-    this.buildDots();
-    this.wave.setTrack({ timeOf: p => timeOf(this.keys, p), offsetMs: this.snd });
+    this.wave.setTrack({ timeOf: p => p * this.end, offsetMs: this.snd });
     void this.mouth.wave(sym).then(buf => {
       if (token === this.loadToken) this.wave.setBuffer(buf);
     });
@@ -127,8 +111,6 @@ export class Player {
     this.sym = null;
     this.ctx = RESTING;
     this.vt.reset();
-    setText(this.capEl, "还没发任何音，所有动画都从这个位置出发。");
-    this.capN.hidden = this.capC.hidden = true;
     this.miniProg.style.width = "0";
   }
 
@@ -157,10 +139,10 @@ export class Player {
     this.render();
   }
 
-  /** Jump to bar position `p` (0..1), pausing first. */
+  /** Jump to position `p` (0..1) of the sound, pausing first. */
   private scrubTo(p: number): void {
     this.pause();
-    this.seek(timeOf(this.keys, p));
+    this.seek(p * this.end);
   }
 
   private readonly frame = (now: number): void => {
@@ -190,60 +172,15 @@ export class Player {
   }
 
   private render(): void {
-    const K = this.keys;
-    const params = toParams(sampleTimeline(K, this.t), this.ctx);
+    const params = toParams(sampleTimeline(this.keys, this.t), this.ctx);
     // the folds buzz only while the sound itself is being made, not while the mouth gets into place
     if (this.ctx.voiced) params.voicing = this.t >= this.voiceFrom && this.t <= this.voiceTo ? 1 : 0;
     this.vt.set(params, this.clock);
     this.mouth.seek((this.t - this.snd) / 1000); // front mouth at the same moment (while scrubbing / paused)
 
-    const p = posOf(K, this.t);
-    const pos = String(Math.round(p * 1000));
-    if (this.scrub.value !== pos) this.scrub.value = pos;
-    this.scrub.style.setProperty("--p", `calc(8px + (100% - 16px) * ${p.toFixed(4)})`);
+    const p = this.t / this.end;
     this.wave.paint(p);
     this.miniProg.style.width = `${(p * 100).toFixed(1)}%`;
-
-    const j = stepAt(K, this.t);
-    if (j !== this.stepIdx) {
-      this.stepIdx = j;
-      this.showStep(j);
-    }
-  }
-
-  /** Caption, step numbers and dots: they only change when the step does. */
-  private showStep(j: number): void {
-    const K = this.keys;
-    const D = K.length - 1;
-    const n = j === D && this.dup ? 1 : j + 1;
-    setText(this.capEl, K[j].c);
-    setText(this.capN, String(n));
-    setText(this.capC, `${n} / ${this.dup ? D : K.length}`);
-    this.capN.hidden = this.capC.hidden = false;
-    Array.from(this.dotsEl.children).forEach((d, i) => {
-      d.classList.toggle("on", i === j);
-      d.classList.toggle("past", i < j);
-    });
-    this.onStep();
-  }
-
-  private buildDots(): void {
-    const K = this.keys;
-    const D = K.length - 1;
-    this.dotsEl.replaceChildren(
-      ...K.map((k, i) => {
-        const b = document.createElement("button");
-        const n = i === D && this.dup ? 1 : i + 1;
-        b.type = "button";
-        b.className = "dot";
-        b.dataset.i = String(i);
-        b.textContent = String(n);
-        b.style.left = `${(i / D) * 100}%`;
-        b.title = `${n} · ${k.c}`;
-        b.setAttribute("aria-label", `第 ${n} 步：${k.c}`);
-        return b;
-      }),
-    );
   }
 
   private setLoading(on: boolean): void {
@@ -263,35 +200,12 @@ export class Player {
 
   private bind(): void {
     const { mouth } = this;
-    $("#prev").innerHTML = icon("prev");
-    $("#next").innerHTML = icon("next");
     $("#slow").innerHTML = icon("slow");
     $("#sound").innerHTML = icon("volume");
     this.setPlayLabel(false);
 
     this.pauseBtn.addEventListener("click", () => (this.playing ? this.pause() : this.resume()));
     this.miniPlay.addEventListener("click", () => this.pauseBtn.click());
-    this.scrub.addEventListener("input", () => this.scrubTo(Number(this.scrub.value) / 1000));
-    this.dotsEl.addEventListener("click", e => {
-      const b = (e.target as HTMLElement).closest<HTMLElement>(".dot");
-      if (!b) return;
-      this.pause();
-      this.seek(this.keys[Number(b.dataset.i)].t);
-    });
-    $("#prev").addEventListener("click", () => {
-      this.pause();
-      let k = -1;
-      this.keys.forEach((key, i) => {
-        if (key.t < this.t - 1) k = i;
-      });
-      this.seek(k < 0 ? 0 : this.keys[k].t);
-    });
-    $("#next").addEventListener("click", () => {
-      this.pause();
-      const K = this.keys;
-      const k = K.findIndex(key => key.t > this.t + 1);
-      this.seek(k < 0 || (k === K.length - 1 && this.dup) ? 0 : K[k].t);
-    });
     $("#slow").addEventListener("click", e => {
       const b = e.currentTarget as HTMLElement;
       this.speed = this.speed === 1 ? 0.5 : 1;

@@ -6,21 +6,18 @@ export type SheetState = "closed" | "mini" | "open";
 
 export interface Sheet {
   set(state: SheetState): void;
-  /** Copy the panel's symbol, name and caption into the mini bar. */
+  /** Copy the panel's symbol and name into the mini bar. */
   sync(): void;
 }
 
-/** `playable` says whether a sound is loaded (the mini bar then shows the step number and a play button). */
+/** `playable` says whether a sound is loaded (the mini bar then shows a play button). */
 export function createSheet(playable: () => boolean): Sheet {
   const miniSym = $("#miniSym");
   const miniName = $("#miniName");
-  const miniCap = $("#miniCap");
   const miniPlay = $<HTMLButtonElement>("#miniPlay");
   const sym = $("#sym");
   const name = $("#name");
   const vtag = $("#vtag");
-  const cap = $("#cap");
-  const capN = $("#capN");
 
   const sheet: Sheet = {
     set(state) {
@@ -30,9 +27,7 @@ export function createSheet(playable: () => boolean): Sheet {
     sync() {
       setText(miniSym, sym.textContent ?? "");
       setText(miniName, [name.textContent, vtag.hidden ? "" : vtag.textContent].filter(Boolean).join(" · "));
-      const ok = playable();
-      setText(miniCap, ok ? `${capN.textContent} ${cap.textContent}` : (cap.textContent ?? ""));
-      miniPlay.hidden = !ok;
+      miniPlay.hidden = !playable();
     },
   };
 

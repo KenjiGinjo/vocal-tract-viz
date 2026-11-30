@@ -12,7 +12,6 @@ const sheet = createSheet(() => player.loaded);
 const player = new Player({
   vt: new VocalTract($("#diagram")),
   mouth: new Mouth($("#front")),
-  onStep: () => sheet.sync(),
 });
 
 const sym = $("#sym");

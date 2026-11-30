@@ -23,12 +23,8 @@ export interface State {
 export interface Key {
   t: number;
   s: State;
-  c: string;
 }
 
-export interface Frame extends State {
-  cap: string;
-}
 
 export const REST: Readonly<State> = {
   f: 0.45, h: 0.4, tip: 0.05, round: 0, open: 0.3, vel: 0,
@@ -60,11 +56,6 @@ const CONS_FRONT: Record<Place, Partial<State>> = {
   glottal: { open: 0.5, round: 0.05, tv: 0.4 },
   labialvelar: { open: 0.16, round: 1, tv: 0.1 },
 };
-const PLACE_SHORT: Record<Place, string> = {
-  bilabial: "双唇", labiodental: "下唇和上齿", dental: "上齿",
-  alveolar: "上齿后的齿龈", postalveolar: "齿龈后面一点",
-  palatal: "硬腭", velar: "软腭", glottal: "喉咙", labialvelar: "双唇",
-};
 
 function consState(p: Place, m: Manner): State {
   const t = PLACE_TONGUE[p];
@@ -88,7 +79,7 @@ export function timeline(sym: string, speechMs = 300): Key[] {
   const a = SOUND[sym].a;
   const d = speechSpan(speechMs);
   const K: Key[] = [];
-  const at = (t: number, s: State, c: string): void => void K.push({ t, s, c });
+  const at = (t: number, s: State): void => void K.push({ t, s });
 
   if (a.t === "v") {
     const A = vowelState(a.v, !a.g && !!a.rhotic);
@@ -96,88 +87,87 @@ export function timeline(sym: string, speechMs = 300): Key[] {
     if (a.g) {
       // glide: at the first vowel when the sound begins, at the second as it ends
       const B = vowelState(a.g, !!a.rhotic);
-      at(0, REST, "嘴巴放松");
-      at(t0, A, "舌头和嘴唇就位，第一个元音");
-      at(t0 + d * 0.25, A, "第一个元音");
-      at(t0 + d, B, a.rhotic ? "快速卷起舌头，滑到 r" : "快速滑向第二个元音");
-      at(t0 + d + 420, B, a.rhotic ? "保持 r" : "第二个元音");
-      at(t0 + d + 860, REST, "回到放松位置");
-      at(t0 + d + 1340, REST, "嘴巴放松");
+      at(0, REST);
+      at(t0, A);
+      at(t0 + d * 0.25, A);
+      at(t0 + d, B);
+      at(t0 + d + 420, B);
+      at(t0 + d + 860, REST);
+      at(t0 + d + 1340, REST);
     } else {
-      at(0, REST, "嘴巴放松");
-      at(t0, A, "舌头和嘴唇就位");
-      at(t0 + d, A, "发声：保持这个元音");
-      at(t0 + d + 420, REST, "回到放松位置");
-      at(t0 + d + 900, REST, "嘴巴放松");
+      at(0, REST);
+      at(t0, A);
+      at(t0 + d, A);
+      at(t0 + d + 420, REST);
+      at(t0 + d + 900, REST);
     }
     return K;
   }
 
   const C = consState(a.p, a.m);
   const mix = (o: Partial<State>): State => ({ ...C, ...o });
-  const where = PLACE_SHORT[a.p];
   const bilab = a.p === "bilabial";
   switch (a.m) {
     case "plosive": {
       const tb = 980; // release: the sound begins
-      at(0, REST, "嘴巴放松");
-      at(340, mix({ clos: 1 }), `在${where}把气流堵住`);
-      at(tb - 80, mix({ clos: 1 }), "保持——气流出不去");
-      at(tb, mix({ burst: 1, open: bilab ? 0.3 : 0.42 }), "放开——气流爆出");
-      at(tb + d, mix({ open: bilab ? 0.22 : 0.36 }), "气流恢复流动");
-      at(tb + d + 420, REST, "回到放松位置");
-      at(tb + d + 900, REST, "嘴巴放松");
+      at(0, REST);
+      at(340, mix({ clos: 1 }));
+      at(tb - 80, mix({ clos: 1 }));
+      at(tb, mix({ burst: 1, open: bilab ? 0.3 : 0.42 }));
+      at(tb + d, mix({ open: bilab ? 0.22 : 0.36 }));
+      at(tb + d + 420, REST);
+      at(tb + d + 900, REST);
       break;
     }
     case "affricate": {
       const tb = 930; // slow release into friction: the sound begins
-      at(0, REST, "嘴巴放松");
-      at(330, mix({ clos: 1 }), `在${where}把气流堵住`);
-      at(tb - 110, mix({ clos: 1 }), "保持堵住");
-      at(tb, mix({ fric: 1 }), "慢慢放开,变成摩擦声");
-      at(tb + d, mix({ fric: 1 }), "摩擦发声");
-      at(tb + d + 410, REST, "回到放松位置");
-      at(tb + d + 860, REST, "嘴巴放松");
+      at(0, REST);
+      at(330, mix({ clos: 1 }));
+      at(tb - 110, mix({ clos: 1 }));
+      at(tb, mix({ fric: 1 }));
+      at(tb + d, mix({ fric: 1 }));
+      at(tb + d + 410, REST);
+      at(tb + d + 860, REST);
       break;
     }
     case "fricative": {
       const t0 = 380;
-      at(0, REST, "嘴巴放松");
-      at(t0, mix({ fric: 1 }), `在${where}留一条窄缝`);
-      at(t0 + d, mix({ fric: 1 }), "气流从缝里挤出,发出摩擦声");
-      at(t0 + d + 400, REST, "回到放松位置");
-      at(t0 + d + 840, REST, "嘴巴放松");
+      at(0, REST);
+      at(t0, mix({ fric: 1 }));
+      at(t0 + d, mix({ fric: 1 }));
+      at(t0 + d + 400, REST);
+      at(t0 + d + 840, REST);
       break;
     }
     case "nasal": {
       const t0 = 400;
-      at(0, REST, "嘴巴放松");
-      at(t0, mix({ clos: 1 }), "闭上嘴,软腭下垂");
-      at(t0 + d, mix({ clos: 1 }), "气流从鼻子出去");
-      at(t0 + d + 420, REST, "回到放松位置");
-      at(t0 + d + 870, REST, "嘴巴放松");
+      at(0, REST);
+      at(t0, mix({ clos: 1 }));
+      at(t0 + d, mix({ clos: 1 }));
+      at(t0 + d + 420, REST);
+      at(t0 + d + 870, REST);
       break;
     }
     case "flap": {
       const tt = 700; // the tap: the sound begins
       const near = mix({ open: 0.4, tip: 0.4, tv: 0.5 });
-      at(0, REST, "嘴巴放松");
-      at(380, near, "前后都是元音，嘴微张，舌尖靠近上齿龈");
-      at(tt - 100, near, "准备轻轻一弹");
-      at(tt, mix({ clos: 1, open: 0.32 }), `舌尖在${where}快速一碰`);
-      at(tt + d * 0.4, near, "立刻弹开——不堵住、不送气");
-      at(tt + d, near, "接着读后面的元音");
-      at(tt + d + 420, REST, "回到放松位置");
-      at(tt + d + 900, REST, "嘴巴放松");
+      at(0, REST);
+      at(380, near);
+      at(tt - 100, near);
+      at(tt, mix({ clos: 1, open: 0.32 }));
+      at(tt + d * 0.4, near);
+      at(tt + d, near);
+      at(tt + d + 420, REST);
+      at(tt + d + 900, REST);
       break;
     }
     default: { // lateral, approximant
       const t0 = 420;
-      at(0, REST, "嘴巴放松");
-      at(t0, C, `在${where}靠近,但不要太近`);
-      at(t0 + d, C, "气流自由通过——没有摩擦声");
-      at(t0 + d + 420, REST, "回到放松位置");
-      at(t0 + d + 870, REST, "嘴巴放松");
+      at(0, REST);
+      at(t0, C);
+      at(t0 + d, C);
+      at(t0 + d + 420, REST);
+      at(t0 + d + 870, REST);
     }
   }
   return K;
@@ -193,7 +183,7 @@ export function soundKey(sym: string): number {
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
 
 /** The state at time `t` (ms), eased between keys; loops past the end. */
-export function sampleTimeline(K: readonly Key[], t: number): Frame {
+export function sampleTimeline(K: readonly Key[], t: number): State {
   const end = K[K.length - 1].t;
   const x = ((t % end) + end) % end;
   let i = 0;
@@ -202,7 +192,7 @@ export function sampleTimeline(K: readonly Key[], t: number): Frame {
   const b = K[i + 1];
   const k = b.t === a.t ? 0 : (x - a.t) / (b.t - a.t);
   const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
-  const out = { cap: b.c || a.c || "" } as Frame;
+  const out = {} as State;
   for (const key of STATE_KEYS) out[key] = lerp(a.s[key], b.s[key], e);
   return out;
 }

@@ -1,6 +1,5 @@
-/* The waveform above the bar: same horizontal axis as the bar, so the playhead matches the scrubber.
-   The bar is not linear in time, so each column asks the track which stretch of the audio it covers
-   and shows the loudest sample there. */
+/* The waveform is the scrubber: click or drag to seek, arrow keys to nudge.
+   Each column asks the track which stretch of the audio it covers and shows the loudest sample there. */
 import { clamp } from "./dom";
 
 const BAR_W = 2;
@@ -83,6 +82,8 @@ export class Waveform {
     }
     g.fillStyle = this.accent;
     g.fillRect(clamp(Math.round(p * w), 0, w - 1), 0, 1, h);
+    const now = String(Math.round(p * 100));
+    if (el.getAttribute("aria-valuenow") !== now) el.setAttribute("aria-valuenow", now);
   }
 
   private columns(width: number): number {
@@ -135,6 +136,12 @@ export class Waveform {
       seek(e);
     });
     el.addEventListener("pointermove", e => drag && seek(e));
+    el.addEventListener("keydown", e => {
+      const step = e.key === "ArrowRight" ? 0.02 : e.key === "ArrowLeft" ? -0.02 : 0;
+      if (!step || !this.canSeek()) return;
+      e.preventDefault();
+      this.onSeek(clamp(this.p + step, 0, 1));
+    });
     el.addEventListener("pointerup", () => (drag = false));
     el.addEventListener("pointercancel", () => (drag = false));
   }
