@@ -94,14 +94,18 @@ export class VocalTract {
     this.attr("bridgeLine", "d", bridge.line);
     this.attr("bridge", "opacity", close.toFixed(2));
     const round = clamp(s.lipRound, 0, 1) * (1 - close);
+    const tuck = clamp(s.lipTuck, 0, 1) * (1 - close);
     const rounding = round > 0.004 ? 1 : 0;
+    const tucking = tuck > 0.004 ? 1 : 0;
     this.attr("upLip", "opacity", rounding);
-    this.attr("lowLip", "opacity", rounding);
+    this.attr("lowLip", "opacity", rounding || tucking);
     if (rounding) {
       const up = upperLip(round);
-      const low = lowerLip(round);
       this.attr("upLipFill", "d", up.fill);
       this.attr("upLipLine", "d", up.line);
+    }
+    if (rounding || tucking) {
+      const low = lowerLip(round, tuck);
       this.attr("lowLipFill", "d", low.fill);
       this.attr("lowLipLine", "d", low.line);
     }

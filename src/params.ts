@@ -24,7 +24,7 @@ export interface VocalTractParams {
   tongueHeight: number;
   /** The tongue front lifts and its tip points up to the ridge behind the teeth. 0..1 */
   tipLift: number;
-  /** The tip pushes forward onto the back of the upper teeth. 0..1 */
+  /** The tip pushes forward, from the back of the upper teeth (low) out between the teeth (1), as in /θ ð/. 0..1 */
   tipForward: number;
   /** Extra lift of the hump, to seal or narrow the airway at its place. 0..1 */
   tongueSqueeze: number;
@@ -34,6 +34,8 @@ export interface VocalTractParams {
   lipRound: number;
   /** Lips pressed together, as in /p b m/. 0..1 */
   lipClose: number;
+  /** The lower lip is drawn up against the edge of the upper teeth, as in /f v/. 0..1 */
+  lipTuck: number;
   /** Soft palate. 0 = raised, sealing the nose; 1 = lowered, nose open. */
   velumLower: number;
   /** Vocal folds vibrating (above 0.5 they shake and a buzz appears). 0..1 */
@@ -62,6 +64,7 @@ export const DEFAULTS: Readonly<VocalTractParams> = Object.freeze({
   jawOpen: 0.3,
   lipRound: 0,
   lipClose: 0,
+  lipTuck: 0,
   velumLower: 0,
   voicing: 0,
   flowOral: 0,
@@ -75,8 +78,8 @@ export const DEFAULTS: Readonly<VocalTractParams> = Object.freeze({
 /** Where each place of articulation touches, in the model's own coordinates. */
 export const CONTACT: Readonly<Record<Place, Point>> = Object.freeze({
   bilabial: [160, 445],
-  labiodental: [205, 455],
-  dental: [240, 440],
+  labiodental: [208, 446],
+  dental: [226, 456],
   alveolar: [275, 398],
   postalveolar: [320, 368],
   palatal: [420, 330],

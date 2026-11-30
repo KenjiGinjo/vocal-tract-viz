@@ -107,8 +107,8 @@ export function tonguePath(
 ): string {
   const cx = lerp(640, 400, front);
   const rise = 110 * (height - 0.4) + squeeze;
-  const lift = 76 * tipLift - 28 * tipForward;
-  const fwd = 28 * tipLift + 28 * tipForward;
+  const lift = 76 * tipLift - 10 * tipForward;
+  const fwd = 28 * tipLift + 112 * tipForward; // at 1 the tip reaches out between the teeth
   const back = clamp((0.45 - front) * 50, -12, 30) * (1 - tipLift); // back vowels draw the tip back
   const tip: Point = [TONGUE_TIP[0] - fwd + back, TONGUE_TIP[1] - lift];
   const P: Point[] = [tip];
@@ -134,6 +134,9 @@ const UP_CURVE: readonly Bezier[] = [
 const UP_SAMPLES: readonly Point[] = (
   [[0, 0.65], [0, 1], [1, 0.35], [1, 0.7], [1, 1], [2, 0.35], [2, 0.7], [2, 1]] as const
 ).map(([seg, t]) => bez(UP_CURVE[seg], t));
+
+/** Pixels the lower lip rises at `lipTuck = 1`. */
+const TUCK_PX = 26;
 
 const LOW_CURVE: readonly Bezier[] = [
   [[176, 575], [166, 548], [160, 516], [174, 500]],
@@ -161,10 +164,12 @@ export function upperLip(round: number): LipShape {
   return { line, fill: `${line} L 226,368 C 196,352 150,332 ${pt(P[0])} Z` };
 }
 
-export function lowerLip(round: number): LipShape {
+/** `tuck` draws the whole top edge of the lip up (and a little back) so it rests against the upper teeth. */
+export function lowerLip(round: number, tuck = 0): LipShape {
   const P = LOW_SAMPLES.map((p, i): Point => {
     const w = i === 0 ? 0 : i <= 3 ? smoothstep((575 - p[1]) / 45) : clamp((245 - p[0]) / 71, 0, 1);
-    return [p[0] - 36 * round * w, p[1] - 14 * round * w];
+    const t = i === 0 ? 0 : i <= 3 ? smoothstep((575 - p[1]) / 70) : 1;
+    return [p[0] - 36 * round * w + 8 * tuck * t, p[1] - 14 * round * w - TUCK_PX * tuck * t];
   });
   const line = `M ${pt(P[0])}${smooth(P)}`;
   return { line, fill: `${line} C 245,505 252,520 262,538 C 240,540 214,548 184,566 Z` };

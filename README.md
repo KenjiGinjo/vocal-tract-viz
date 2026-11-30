@@ -30,11 +30,12 @@ vt.reset(); // back to the relaxed mouth
 | `tongueFront` | hump of the tongue: 0 pulled back, 1 pushed forward |
 | `tongueHeight` | 0 flat, 1 close to the palate |
 | `tipLift` | the front lifts, the tip points to the ridge behind the teeth |
-| `tipForward` | the tip pushes onto the back of the upper teeth |
+| `tipForward` | the tip pushes forward: onto the back of the upper teeth, and out between the teeth at 1 (/θ ð/) |
 | `tongueSqueeze` | extra hump lift, to seal or narrow the airway |
 | `jawOpen` | 0 closed, 1 wide (0.3 relaxed) |
 | `lipRound` | lips pushed forward and together (/u/) |
 | `lipClose` | lips pressed together (/p b m/) |
+| `lipTuck` | lower lip drawn up against the upper teeth (/f v/) |
 | `velumLower` | soft palate: 0 raised, 1 lowered (nose open) |
 | `voicing` | vocal folds vibrating (> 0.5) |
 | `flowOral`, `flowNasal` | visibility of the airflow arrows |

@@ -44,14 +44,14 @@ function vowelState(v: VowelPos, rhotic: boolean): State {
 
 const PLACE_TONGUE: Record<Place, { f: number; h: number; tip: number }> = {
   bilabial: { f: 0.4, h: 0.35, tip: 0 }, labiodental: { f: 0.4, h: 0.35, tip: 0 },
-  dental: { f: 0.9, h: 0.55, tip: 1 }, alveolar: { f: 0.85, h: 0.6, tip: 1 },
+  dental: { f: 0.9, h: 0.55, tip: 0.15 }, alveolar: { f: 0.85, h: 0.6, tip: 1 },
   postalveolar: { f: 0.78, h: 0.7, tip: 0.6 }, palatal: { f: 0.95, h: 0.9, tip: 0.15 },
   velar: { f: 0.03, h: 0.97, tip: 0 }, glottal: { f: 0.4, h: 0.4, tip: 0 },
   labialvelar: { f: 0.05, h: 0.9, tip: 0 },
 };
 const CONS_FRONT: Record<Place, Partial<State>> = {
   bilabial: { open: 0, round: 0.15, tv: 0 },
-  labiodental: { open: 0.08, round: 0, fv: 1, tv: 0 },
+  labiodental: { open: 0.04, round: 0, fv: 1, tv: 0 },
   dental: { open: 0.26, round: 0, th: 1, tv: 1 },
   alveolar: { open: 0.26, round: 0.1, tv: 0.9 },
   postalveolar: { open: 0.28, round: 0.5, tv: 0.55 },
@@ -78,29 +78,34 @@ function consState(p: Place, m: Manner): State {
   });
 }
 
-/** A syllable-length timeline, slow enough to follow. Each step carries a short caption. */
-export function timeline(sym: string): Key[] {
+/** The timeline of one sound. Getting into position and back out takes the time it takes, but the part
+ *  that makes the sound lasts exactly as long as the recording (`speechMs`), so mouth and audio move together.
+ *  The key where the sound begins is given by `soundKey`. */
+export function timeline(sym: string, speechMs = 300): Key[] {
   const a = SOUND[sym].a;
+  const d = Math.max(120, speechMs);
   const K: Key[] = [];
   const at = (t: number, s: State, c: string): void => void K.push({ t, s, c });
 
   if (a.t === "v") {
     const A = vowelState(a.v, !a.g && !!a.rhotic);
+    const t0 = 440; // the mouth is in place and the sound begins
     if (a.g) {
+      // glide: at the first vowel when the sound begins, at the second as it ends
       const B = vowelState(a.g, !!a.rhotic);
       at(0, REST, "嘴巴放松");
-      at(420, A, "舌头移向第一个元音");
-      at(800, A, "第一个元音");
-      at(1500, B, a.rhotic ? "舌头卷起，滑向 r" : "舌头滑向第二个元音");
-      at(1900, B, a.rhotic ? "保持 r" : "第二个元音");
-      at(2320, REST, "回到放松位置");
-      at(2800, REST, "嘴巴放松");
+      at(t0, A, "舌头和嘴唇就位，第一个元音");
+      at(t0 + d * 0.25, A, "第一个元音");
+      at(t0 + d, B, a.rhotic ? "快速卷起舌头，滑到 r" : "快速滑向第二个元音");
+      at(t0 + d + 420, B, a.rhotic ? "保持 r" : "第二个元音");
+      at(t0 + d + 860, REST, "回到放松位置");
+      at(t0 + d + 1340, REST, "嘴巴放松");
     } else {
       at(0, REST, "嘴巴放松");
-      at(440, A, "舌头和嘴唇就位");
-      at(1400, A, "保持这个元音");
-      at(1820, REST, "回到放松位置");
-      at(2300, REST, "嘴巴放松");
+      at(t0, A, "舌头和嘴唇就位");
+      at(t0 + d, A, "发声：保持这个元音");
+      at(t0 + d + 420, REST, "回到放松位置");
+      at(t0 + d + 900, REST, "嘴巴放松");
     }
     return K;
   }
@@ -110,54 +115,67 @@ export function timeline(sym: string): Key[] {
   const where = PLACE_SHORT[a.p];
   const bilab = a.p === "bilabial";
   switch (a.m) {
-    case "plosive":
+    case "plosive": {
+      const tb = 980; // release: the sound begins
       at(0, REST, "嘴巴放松");
       at(340, mix({ clos: 1 }), `在${where}把气流堵住`);
-      at(900, mix({ clos: 1 }), "保持——气流出不去");
-      at(980, mix({ burst: 1, open: bilab ? 0.3 : 0.42 }), "放开——气流爆出");
-      at(1140, mix({ open: bilab ? 0.22 : 0.36 }), "气流恢复流动");
-      at(1560, REST, "回到放松位置");
-      at(2050, REST, "嘴巴放松");
+      at(tb - 80, mix({ clos: 1 }), "保持——气流出不去");
+      at(tb, mix({ burst: 1, open: bilab ? 0.3 : 0.42 }), "放开——气流爆出");
+      at(tb + d, mix({ open: bilab ? 0.22 : 0.36 }), "气流恢复流动");
+      at(tb + d + 420, REST, "回到放松位置");
+      at(tb + d + 900, REST, "嘴巴放松");
       break;
-    case "affricate":
+    }
+    case "affricate": {
+      const tb = 930; // slow release into friction: the sound begins
       at(0, REST, "嘴巴放松");
       at(330, mix({ clos: 1 }), `在${where}把气流堵住`);
-      at(820, mix({ clos: 1 }), "保持堵住");
-      at(930, mix({ fric: 1 }), "慢慢放开,变成摩擦声");
-      at(1540, mix({ fric: 1 }), "摩擦发声");
-      at(1950, REST, "回到放松位置");
-      at(2400, REST, "嘴巴放松");
+      at(tb - 110, mix({ clos: 1 }), "保持堵住");
+      at(tb, mix({ fric: 1 }), "慢慢放开,变成摩擦声");
+      at(tb + d, mix({ fric: 1 }), "摩擦发声");
+      at(tb + d + 410, REST, "回到放松位置");
+      at(tb + d + 860, REST, "嘴巴放松");
       break;
-    case "fricative":
+    }
+    case "fricative": {
+      const t0 = 380;
       at(0, REST, "嘴巴放松");
-      at(380, mix({ fric: 1 }), `在${where}留一条窄缝`);
-      at(1560, mix({ fric: 1 }), "气流从缝里挤出,发出摩擦声");
-      at(1960, REST, "回到放松位置");
-      at(2400, REST, "嘴巴放松");
+      at(t0, mix({ fric: 1 }), `在${where}留一条窄缝`);
+      at(t0 + d, mix({ fric: 1 }), "气流从缝里挤出,发出摩擦声");
+      at(t0 + d + 400, REST, "回到放松位置");
+      at(t0 + d + 840, REST, "嘴巴放松");
       break;
-    case "nasal":
+    }
+    case "nasal": {
+      const t0 = 400;
       at(0, REST, "嘴巴放松");
-      at(400, mix({ clos: 1 }), "闭上嘴,软腭下垂");
-      at(1480, mix({ clos: 1 }), "气流从鼻子出去");
-      at(1900, REST, "回到放松位置");
-      at(2350, REST, "嘴巴放松");
+      at(t0, mix({ clos: 1 }), "闭上嘴,软腭下垂");
+      at(t0 + d, mix({ clos: 1 }), "气流从鼻子出去");
+      at(t0 + d + 420, REST, "回到放松位置");
+      at(t0 + d + 870, REST, "嘴巴放松");
       break;
-    case "flap":
+    }
+    case "flap": {
+      const tt = 700; // the tap: the sound begins
+      const near = mix({ open: 0.4, tip: 0.4, tv: 0.5 });
       at(0, REST, "嘴巴放松");
-      at(380, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "前后都是元音，嘴微张，舌尖靠近上齿龈");
-      at(1000, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "准备轻轻一弹");
-      at(1100, mix({ clos: 1, open: 0.32 }), `舌尖在${where}快速一碰`);
-      at(1200, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "立刻弹开——不堵住、不送气");
-      at(1700, mix({ open: 0.4, tip: 0.4, tv: 0.5 }), "接着读后面的元音");
-      at(2100, REST, "回到放松位置");
-      at(2550, REST, "嘴巴放松");
+      at(380, near, "前后都是元音，嘴微张，舌尖靠近上齿龈");
+      at(tt - 100, near, "准备轻轻一弹");
+      at(tt, mix({ clos: 1, open: 0.32 }), `舌尖在${where}快速一碰`);
+      at(tt + d * 0.4, near, "立刻弹开——不堵住、不送气");
+      at(tt + d, near, "接着读后面的元音");
+      at(tt + d + 420, REST, "回到放松位置");
+      at(tt + d + 900, REST, "嘴巴放松");
       break;
-    default: // lateral, approximant
+    }
+    default: { // lateral, approximant
+      const t0 = 420;
       at(0, REST, "嘴巴放松");
-      at(420, C, `在${where}靠近,但不要太近`);
-      at(1360, C, "气流自由通过——没有摩擦声");
-      at(1780, REST, "回到放松位置");
-      at(2250, REST, "嘴巴放松");
+      at(t0, C, `在${where}靠近,但不要太近`);
+      at(t0 + d, C, "气流自由通过——没有摩擦声");
+      at(t0 + d + 420, REST, "回到放松位置");
+      at(t0 + d + 870, REST, "嘴巴放松");
+    }
   }
   return K;
 }
@@ -218,7 +236,7 @@ export function toParams(s: State, ctx: Context): VocalTractParams {
   const seal = ctx.seal * Math.max(s.clos, s.fric * 0.75);
   return {
     tongueFront: s.f, tongueHeight: s.h, tipLift: s.tip, tipForward: s.th, tongueSqueeze: seal,
-    jawOpen: s.open, lipRound: s.round, lipClose: ctx.bilabial ? s.clos : 0, velumLower: s.vel,
+    jawOpen: s.open, lipRound: s.round, lipClose: ctx.bilabial ? s.clos : 0, lipTuck: s.fv, velumLower: s.vel,
     voicing: ctx.voiced ? 1 : 0,
     flowOral: ctx.sounding ? (1 - s.nasal) * (1 - s.clos * 0.8) : 0,
     flowNasal: ctx.sounding ? s.nasal : 0,

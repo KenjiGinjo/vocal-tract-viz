@@ -2,7 +2,7 @@ import { CONTACT, VocalTract } from "vocal-tract-viz";
 import "./style.css";
 import { CHART, SOUND, VOICELESS, type Cell } from "./data";
 import { contextFor, RESTING, sampleTimeline, soundKey, timeline, toParams, type Context, type Key } from "./articulation";
-import { Mouth } from "./mouth";
+import { Mouth, slugOf } from "./mouth";
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -18,6 +18,11 @@ const capEl = $("#cap");
 const pauseBtn = $("#pause");
 const frontWrap = $("#frontWrap");
 const mouth = new Mouth($("#front"));
+
+/* When speech really starts / ends inside each mp3 (ms), measured by scripts/audio_timing.py. */
+let timing: Record<string, { on: number; off: number }> = {};
+fetch("phonetics/timing.json").then(r => r.json()).then(t => (timing = t)).catch(() => {});
+const speechOf = (sym: string): { on: number; off: number } => timing[slugOf(sym)] ?? { on: 150, off: 450 };
 
 /* ---- player: the timeline can be played, scrubbed and stepped through ----
    anim.t is the position in the sound's timeline (ms); anim.clock only drives the
@@ -81,18 +86,22 @@ function seek(t: number): void {
   anim.t = clamp(t, 0, anim.end - 0.5);
   render();
 }
-/** Did the playhead pass `at` going from `a` to `b` (looping past the end)? */
-function crossed(a: number, b: number, at: number): boolean {
-  return b >= a ? a < at && at <= b : at > a || at <= b;
-}
 function frame(now: number): void {
   if (!anim.playing) return;
   const dt = Math.min(now - anim.last, 100);
   anim.last = now;
   anim.clock += dt;
   const prev = anim.t;
-  anim.t = (prev + dt * anim.speed) % anim.end;
-  if (crossed(prev, anim.t, anim.snd)) mouth.play();
+  const next = prev + dt * anim.speed;
+  if (prev < anim.snd && anim.snd <= next) mouth.play();
+  if (next >= anim.end) {
+    // played once to the end: stop there (no loop); the play button starts it again
+    stopAnim();
+    seek(anim.end);
+    setPlayLabel(false);
+    return;
+  }
+  anim.t = next;
   render();
   anim.raf = requestAnimationFrame(frame);
 }
@@ -111,6 +120,10 @@ function pauseAnim(): void {
 }
 function resumeAnim(): void {
   if (anim.playing || !anim.sym) return;
+  if (anim.t >= anim.end - 1) {
+    mouth.stop();
+    seek(0); // finished: play again from the start
+  }
   anim.playing = true;
   anim.last = performance.now();
   anim.raf = requestAnimationFrame(frame);
@@ -136,7 +149,8 @@ function buildDots(): void {
 }
 function startAnim(sym: string): void {
   stopAnim();
-  const K = timeline(sym);
+  const sp = speechOf(sym);
+  const K = timeline(sym, sp.off - sp.on);
   anim.sym = sym;
   anim.keys = K;
   anim.end = K[K.length - 1].t;
@@ -145,22 +159,16 @@ function startAnim(sym: string): void {
   anim.clock = 0;
   anim.stepIdx = -1;
   anim.ctx = contextFor(sym, p => CONTACT[p]);
-  anim.snd = K[soundKey(sym)].t;
+  // start the audio early enough that its speech lands on that key
+  anim.snd = Math.max(0, K[soundKey(sym)].t - sp.on);
   frontWrap.hidden = true;
-  void mouth.load(sym).then(ok => {
+  void mouth.load(sym, sp.on).then(ok => {
     if (anim.sym === sym) frontWrap.hidden = !ok;
   });
   buildDots();
-  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
-    seek(K[2] ? K[2].t : 500);
-    setPlayLabel(false);
-    return;
-  }
+  // pick a sound and it waits at the start; press play to run it once
   render();
-  anim.playing = true;
-  anim.last = performance.now();
-  anim.raf = requestAnimationFrame(frame);
-  setPlayLabel(true);
+  setPlayLabel(false);
 }
 
 pauseBtn.addEventListener("click", () => (anim.playing ? pauseAnim() : resumeAnim()));
@@ -185,6 +193,7 @@ $("#next").addEventListener("click", () => {
 $("#slow").addEventListener("click", e => {
   const b = e.currentTarget as HTMLElement;
   anim.speed = anim.speed === 1 ? 0.5 : 1;
+  mouth.rate = anim.speed; // audio slows with the animation, so they stay together
   b.classList.toggle("on", anim.speed !== 1);
   b.setAttribute("aria-pressed", String(anim.speed !== 1));
 });

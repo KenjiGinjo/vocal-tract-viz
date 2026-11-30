@@ -36,10 +36,8 @@ export function slugOf(sym: string): string {
 
 const base = (slug: string): string => `phonetics/sounds/${slug}`;
 
-/** Azure's SVG starts its SMIL at ~0.5 s while speech starts ~0.1 s into the audio: pull it forward. */
-function alignSvg(svg: string, visemes: Viseme[]): string {
-  const speech = visemes.find(v => v.visemeId !== 0);
-  const target = speech ? speech.offsetMs / 1000 : 0;
+/** Azure's SVG starts its SMIL at ~0.5 s: pull it forward to `target` seconds (when the lips should start moving). */
+function alignSvg(svg: string, target: number): string {
   let lead = Infinity;
   for (const m of svg.matchAll(/\bbegin="(\d+(?:\.\d+)?|\.\d+)s"/g)) lead = Math.min(lead, Number(m[1]));
   if (!Number.isFinite(lead) || lead <= 0 || Math.abs(lead - target) < 0.02) return svg;
@@ -55,6 +53,8 @@ export class Mouth {
   private readonly cache = new Map<string, Promise<Entry>>();
   /** Sound on/off (the front view still animates without it only while playing). */
   muted = false;
+  /** Audio speed (follows the 0.5× button); the pitch is kept. */
+  rate = 1;
 
   constructor(private readonly host: HTMLElement) {}
 
@@ -68,7 +68,7 @@ export class Mouth {
         ]);
         const audio = new Audio(`${base(slug)}/mouth.mp3`);
         audio.preload = "auto";
-        return { svg: alignSvg(svg, json.visemes ?? []), meta: json, audio };
+        return { svg, meta: json, audio };
       })();
       p.catch(() => this.cache.delete(slug));
       this.cache.set(slug, p);
@@ -97,8 +97,9 @@ export class Mouth {
     } catch { /* SMIL unsupported */ }
   }
 
-  /** Show the mouth of `sym` at rest. Resolves when it is ready; false if the assets are missing. */
-  async load(sym: string): Promise<boolean> {
+  /** Show the mouth of `sym` at rest. `onsetMs` is when speech really starts in the mp3 (the lips lead it a little).
+   *  Resolves when it is ready; false if the assets are missing. */
+  async load(sym: string, onsetMs = 100): Promise<boolean> {
     this.stop();
     const id = ++this.loadId;
     this.entry = null;
@@ -106,7 +107,7 @@ export class Mouth {
       const e = await this.fetchEntry(slugOf(sym));
       if (id !== this.loadId) return false;
       this.entry = e;
-      this.mount(e.svg);
+      this.mount(alignSvg(e.svg, Math.max(0, onsetMs - 60) / 1000));
       return true;
     } catch {
       if (id === this.loadId) this.host.replaceChildren();
@@ -124,6 +125,7 @@ export class Mouth {
     audio.pause();
     audio.currentTime = 0;
     audio.muted = this.muted;
+    audio.playbackRate = this.rate;
     const tick = (): void => {
       if (id !== this.gen) return;
       try { this.svg?.setCurrentTime(audio.currentTime); } catch { /* ignore */ }
