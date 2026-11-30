@@ -1,7 +1,7 @@
 import { CONTACT, VocalTract } from "vocal-tract-viz";
 import "./style.css";
 import { CHART, SOUND, VOICELESS, type Cell } from "./data";
-import { contextFor, RESTING, sampleTimeline, soundKey, timeline, toParams, type Context, type Key } from "./articulation";
+import { contextFor, RESTING, sampleTimeline, soundKey, speechSpan, timeline, toParams, type Context, type Key } from "./articulation";
 import { Mouth, slugOf } from "./mouth";
 
 const $ = <T extends HTMLElement>(sel: string): T => {
@@ -37,6 +37,8 @@ const anim = {
   end: 1,
   dup: false,
   snd: 0, // timeline position (ms) where the audio starts
+  voiceFrom: 0, // the sound part: where the vocal folds buzz, if the sound is voiced
+  voiceTo: 0,
   clock: 0,
   last: 0,
   speed: 1,
@@ -69,7 +71,10 @@ function curStep(): number {
 function render(): void {
   const K = anim.keys;
   const j = curStep();
-  vt.set(toParams(sampleTimeline(K, anim.t), anim.ctx), anim.clock);
+  const params = toParams(sampleTimeline(K, anim.t), anim.ctx);
+  // the folds buzz only while the sound itself is being made, not while the mouth gets into place
+  if (anim.ctx.voiced) params.voicing = anim.t >= anim.voiceFrom && anim.t <= anim.voiceTo ? 1 : 0;
+  vt.set(params, anim.clock);
   capEl.textContent = K[j].c;
   const p = posOf(anim.t);
   scrub.value = String(Math.round(p * 1000));
@@ -161,6 +166,8 @@ function startAnim(sym: string): void {
   anim.ctx = contextFor(sym, p => CONTACT[p]);
   // start the audio early enough that its speech lands on that key
   anim.snd = Math.max(0, K[soundKey(sym)].t - sp.on);
+  anim.voiceFrom = K[soundKey(sym)].t;
+  anim.voiceTo = anim.voiceFrom + speechSpan(sp.off - sp.on);
   frontWrap.hidden = true;
   void mouth.load(sym, sp.on).then(ok => {
     if (anim.sym === sym) frontWrap.hidden = !ok;

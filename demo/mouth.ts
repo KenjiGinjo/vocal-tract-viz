@@ -44,6 +44,9 @@ function alignSvg(svg: string, target: number): string {
   return svg.split(`begin="${lead}s"`).join(`begin="${Number(target.toFixed(4))}s"`);
 }
 
+/** The front view's grey face is recoloured to the side view's skin tones (src/markup.ts: tis, tis2). */
+const SKIN: Record<string, string> = { front_face: "#f3dfd0", front_chin: "#e6c4ae", front_north: "#e6c4ae" };
+
 export class Mouth {
   private entry: Entry | null = null;
   private svg: SVGSVGElement | null = null;
@@ -85,6 +88,7 @@ export class Mouth {
     svg.setAttribute("width", "100%");
     svg.setAttribute("height", "100%");
     svg.style.display = "block";
+    for (const [id, fill] of Object.entries(SKIN)) svg.querySelector(`#${id}`)?.setAttribute("fill", fill);
     this.host.replaceChildren(svg);
     this.svg = svg;
     this.freeze();

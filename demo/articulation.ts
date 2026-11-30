@@ -81,9 +81,12 @@ function consState(p: Place, m: Manner): State {
 /** The timeline of one sound. Getting into position and back out takes the time it takes, but the part
  *  that makes the sound lasts exactly as long as the recording (`speechMs`), so mouth and audio move together.
  *  The key where the sound begins is given by `soundKey`. */
+/** How long the sound part of a timeline lasts: the recording's speech, at least 120 ms. */
+export const speechSpan = (speechMs: number): number => Math.max(120, speechMs);
+
 export function timeline(sym: string, speechMs = 300): Key[] {
   const a = SOUND[sym].a;
-  const d = Math.max(120, speechMs);
+  const d = speechSpan(speechMs);
   const K: Key[] = [];
   const at = (t: number, s: State, c: string): void => void K.push({ t, s, c });
 
