@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>vocal-tract-viz</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans:wght@400;500;700&display=swap">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="slash">/</span>Side chart<span class="slash">/</span></h1>
+    <p class="sub">美式音标表。点一个音,看它的侧面发音动画。</p>
+  </header>
+  <div class="layout">
+    <section class="card groups" id="chart">
+      <div><button class="btn" type="button" id="restBtn">默认位置</button></div>
+    </section>
+    <aside class="card panel" id="panel">
+      <p class="empty" id="empty">点图表里的一个音。</p>
+      <div id="stage" hidden>
+        <div class="head"><span class="sym" id="sym"></span><span class="nm" id="name"></span></div>
+        <div id="diagram"></div>
+        <p class="cap" id="cap"></p>
+        <div class="player" id="player" hidden>
+          <div class="bar">
+            <input type="range" id="scrub" min="0" max="1000" step="1" value="0" aria-label="播放进度">
+            <div class="dots" id="dots"></div>
+          </div>
+          <div class="ctrls">
+            <button class="btn" type="button" id="prev">上一步</button>
+            <button class="btn primary" type="button" id="pause">暂停</button>
+            <button class="btn" type="button" id="next">下一步</button>
+            <button class="btn" type="button" id="slow" aria-pressed="false">0.5×</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+<script type="module" src="./main.ts"></script>
+</body>
+</html>

@@ -1,0 +1,269 @@
+import { CONTACT, VocalTract } from "vocal-tract-viz";
+import "./style.css";
+import { CHART, SOUND, VOICELESS, type Cell } from "./data";
+import { contextFor, RESTING, sampleTimeline, timeline, toParams, type Context, type Key } from "./articulation";
+
+const $ = <T extends HTMLElement>(sel: string): T => {
+  const el = document.querySelector<T>(sel);
+  if (!el) throw new Error(`missing ${sel}`);
+  return el;
+};
+const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v));
+
+const vt = VocalTract.create($("#diagram"));
+const scrub = $<HTMLInputElement>("#scrub");
+const dotsEl = $("#dots");
+const capEl = $("#cap");
+const pauseBtn = $("#pause");
+
+/* ---- player: the timeline can be played, scrubbed and stepped through ----
+   anim.t is the position in the sound's timeline (ms); anim.clock only drives the
+   small jitters (airflow dashes, vocal-fold buzz) and keeps running at normal speed. */
+const anim = {
+  raf: 0,
+  sym: null as string | null,
+  playing: false,
+  keys: [] as Key[],
+  ctx: RESTING as Context,
+  t: 0,
+  end: 1,
+  dup: false,
+  clock: 0,
+  last: 0,
+  speed: 1,
+  stepIdx: -1,
+};
+
+// The bar is cut into equal segments, one per move between two keyframes, so a step that lasts
+// 80 ms is still as easy to hit as one that lasts a second. Dot i sits at the start of segment i.
+function posOf(t: number): number {
+  const K = anim.keys;
+  let i = 0;
+  while (i < K.length - 2 && K[i + 1].t <= t) i++;
+  return (i + (t - K[i].t) / (K[i + 1].t - K[i].t)) / (K.length - 1);
+}
+function timeOf(p: number): number {
+  const K = anim.keys;
+  const D = K.length - 1;
+  const x = clamp(p, 0, 1) * D;
+  const i = Math.min(Math.floor(x), D - 1);
+  return K[i].t + (x - i) * (K[i + 1].t - K[i].t);
+}
+// The step in view at time t: the keyframe being moved toward (or held at).
+function curStep(): number {
+  const K = anim.keys;
+  let j = 0;
+  while (j < K.length - 1 && K[j].t < anim.t) j++;
+  return j;
+}
+
+function render(): void {
+  const K = anim.keys;
+  const j = curStep();
+  vt.set(toParams(sampleTimeline(K, anim.t), anim.ctx), anim.clock);
+  capEl.textContent = K[j].c;
+  const p = posOf(anim.t);
+  scrub.value = String(Math.round(p * 1000));
+  scrub.style.setProperty("--p", `calc(8px + (100% - 16px) * ${p.toFixed(4)})`);
+  if (j !== anim.stepIdx) {
+    anim.stepIdx = j;
+    Array.from(dotsEl.children).forEach((d, i) => {
+      d.classList.toggle("on", i === j);
+      d.classList.toggle("past", i < j);
+    });
+  }
+}
+function seek(t: number): void {
+  anim.t = clamp(t, 0, anim.end - 0.5);
+  render();
+}
+function frame(now: number): void {
+  if (!anim.playing) return;
+  const dt = Math.min(now - anim.last, 100);
+  anim.last = now;
+  anim.clock += dt;
+  anim.t = (anim.t + dt * anim.speed) % anim.end;
+  render();
+  anim.raf = requestAnimationFrame(frame);
+}
+function stopAnim(): void {
+  anim.playing = false;
+  if (anim.raf) cancelAnimationFrame(anim.raf);
+  anim.raf = 0;
+}
+const setPlayLabel = (playing: boolean): void => {
+  pauseBtn.textContent = playing ? "暂停" : "播放";
+};
+function pauseAnim(): void {
+  stopAnim();
+  setPlayLabel(false);
+}
+function resumeAnim(): void {
+  if (anim.playing || !anim.sym) return;
+  anim.playing = true;
+  anim.last = performance.now();
+  anim.raf = requestAnimationFrame(frame);
+  setPlayLabel(true);
+}
+function buildDots(): void {
+  dotsEl.innerHTML = "";
+  const K = anim.keys;
+  const D = K.length - 1;
+  K.forEach((k, i) => {
+    const b = document.createElement("button");
+    // the closing rest is the opening rest again, so it carries the same number
+    const n = i === D && anim.dup ? 1 : i + 1;
+    b.type = "button";
+    b.className = "dot";
+    b.dataset.i = String(i);
+    b.textContent = String(n);
+    b.style.left = `${(i / D) * 100}%`;
+    b.title = `${n} · ${k.c}`;
+    b.setAttribute("aria-label", `第 ${n} 步：${k.c}`);
+    dotsEl.appendChild(b);
+  });
+}
+function startAnim(sym: string): void {
+  stopAnim();
+  const K = timeline(sym);
+  anim.sym = sym;
+  anim.keys = K;
+  anim.end = K[K.length - 1].t;
+  anim.dup = K[K.length - 1].c === K[0].c;
+  anim.t = 0;
+  anim.clock = 0;
+  anim.stepIdx = -1;
+  anim.ctx = contextFor(sym, p => CONTACT[p]);
+  buildDots();
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    seek(K[2] ? K[2].t : 500);
+    setPlayLabel(false);
+    return;
+  }
+  render();
+  anim.playing = true;
+  anim.last = performance.now();
+  anim.raf = requestAnimationFrame(frame);
+  setPlayLabel(true);
+}
+
+pauseBtn.addEventListener("click", () => (anim.playing ? pauseAnim() : resumeAnim()));
+scrub.addEventListener("input", () => {
+  pauseAnim();
+  seek(timeOf(Number(scrub.value) / 1000));
+});
+$("#prev").addEventListener("click", () => {
+  pauseAnim();
+  let k = -1;
+  anim.keys.forEach((key, i) => {
+    if (key.t < anim.t - 1) k = i;
+  });
+  seek(k < 0 ? 0 : anim.keys[k].t);
+});
+$("#next").addEventListener("click", () => {
+  pauseAnim();
+  const K = anim.keys;
+  const k = K.findIndex(key => key.t > anim.t + 1);
+  seek(k < 0 || (k === K.length - 1 && anim.dup) ? 0 : K[k].t);
+});
+$("#slow").addEventListener("click", e => {
+  const b = e.currentTarget as HTMLElement;
+  anim.speed = anim.speed === 1 ? 0.5 : 1;
+  b.classList.toggle("on", anim.speed !== 1);
+  b.setAttribute("aria-pressed", String(anim.speed !== 1));
+});
+dotsEl.addEventListener("click", e => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>(".dot");
+  if (!b) return;
+  pauseAnim();
+  seek(anim.keys[Number(b.dataset.i)].t);
+});
+
+/* ---- chart ---- */
+type Kind = "vowel" | "cons";
+
+function makeCell(it: Cell, kind: Kind): HTMLElement {
+  if (!it) {
+    const e = document.createElement("div");
+    e.className = "cell empty";
+    return e;
+  }
+  const [symbol, example] = it;
+  const voiceless = VOICELESS.includes(symbol);
+  const b = document.createElement("button");
+  b.type = "button";
+  b.className = "cell" + (kind === "cons" ? (voiceless ? " voiceless" : " voiced") : "");
+  b.dataset.sym = symbol;
+  if (kind === "cons") {
+    const v = document.createElement("span");
+    v.className = "v";
+    v.textContent = voiceless ? "vl" : "vd";
+    b.appendChild(v);
+  }
+  const sym = document.createElement("span");
+  sym.className = "sym";
+  sym.textContent = `/${symbol}/`;
+  const w = document.createElement("span");
+  w.className = "ex";
+  w.textContent = example;
+  b.append(sym, w);
+  b.addEventListener("click", () => openSide(symbol, b));
+  return b;
+}
+function section(title: string, count: string, cls: string, items: readonly Cell[], kind: Kind): HTMLElement {
+  const wrap = document.createElement("div");
+  wrap.className = "group";
+  const h = document.createElement("h3");
+  h.textContent = title;
+  const c = document.createElement("span");
+  c.className = "count";
+  c.textContent = count;
+  h.appendChild(c);
+  const cells = document.createElement("div");
+  cells.className = `cells ${cls}`;
+  items.forEach(it => cells.appendChild(makeCell(it, kind)));
+  wrap.append(h, cells);
+  return wrap;
+}
+function paintChart(): void {
+  const host = $("#chart");
+  const c = CHART;
+  host.appendChild(section("Monophthongs", `${c.mono.filter(Boolean).length} sounds`, "vgrid", c.mono, "vowel"));
+  host.appendChild(section("Diphthongs", `${c.diph.filter(Boolean).length} sounds`, "dgrid", c.diph, "vowel"));
+  host.appendChild(section("Consonants", `${c.cons.length} sounds`, "cgrid", c.cons, "cons"));
+  host.appendChild(section("Weak vowels", "Cambridge extras", "wgrid", c.weak, "vowel"));
+}
+function clearSelection(): void {
+  document.querySelectorAll(".cell.on").forEach(el => el.classList.remove("on"));
+}
+function openSide(sym: string, btn: HTMLElement): void {
+  const s = SOUND[sym];
+  if (!s) return;
+  clearSelection();
+  btn.classList.add("on");
+  $("#empty").hidden = true;
+  $("#stage").hidden = false;
+  $("#sym").textContent = `/${sym}/`;
+  $("#name").textContent = s.n;
+  $("#player").hidden = false;
+  $("#restBtn").classList.remove("on");
+  startAnim(sym);
+}
+// The default position on its own: no sound, no animation, just where everything starts from.
+function showRest(): void {
+  stopAnim();
+  anim.sym = null;
+  anim.ctx = RESTING;
+  clearSelection();
+  $("#restBtn").classList.add("on");
+  $("#empty").hidden = true;
+  $("#stage").hidden = false;
+  $("#sym").textContent = "默认";
+  $("#name").textContent = "默认位置 · 嘴巴自然放松";
+  $("#player").hidden = true;
+  vt.reset();
+  capEl.textContent = "还没发任何音，所有动画都从这个位置出发。";
+}
+$("#restBtn").addEventListener("click", showRest);
+paintChart();
+showRest();
