@@ -6,7 +6,7 @@
 <title>vocal-tract-viz</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Noto+Sans:wght@400;500;700&display=swap">
 </head>
-<body>
+<body data-sheet="closed">
 <div class="wrap">
   <header>
     <h1><span class="slash">/</span>Side chart<span class="slash">/</span></h1>
@@ -17,10 +17,25 @@
       <div><button class="btn" type="button" id="restBtn">默认位置</button></div>
     </section>
     <aside class="card panel" id="panel">
+      <div class="grab">
+        <span class="grip" aria-hidden="true"></span>
+        <button class="collapse" type="button" id="collapse" aria-label="收起" title="收起"></button>
+      </div>
+      <div class="mini" id="mini">
+        <div class="mini-prog" aria-hidden="true"><i id="miniProg"></i></div>
+        <div class="mini-row">
+          <span class="mini-sym" id="miniSym"></span>
+          <div class="mini-info" id="miniInfo"><span class="mini-nm" id="miniName"></span><span class="mini-cap" id="miniCap"></span></div>
+          <button class="btn icon" type="button" id="miniPlay" aria-label="播放 / 暂停"></button>
+          <button class="btn icon" type="button" id="miniOpen" aria-label="展开面板"></button>
+        </div>
+      </div>
       <p class="empty" id="empty">点图表里的一个音。</p>
       <div id="stage" hidden>
-        <div class="head"><span class="sym" id="sym"></span><span class="nm" id="name"></span><span class="vtag" id="vtag" hidden></span></div>
-        <p class="how" id="how" hidden></p>
+        <div class="hd">
+          <div class="head"><span class="sym" id="sym"></span><span class="nm" id="name"></span><span class="vtag" id="vtag" hidden></span></div>
+          <p class="how" id="how" hidden></p>
+        </div>
         <div class="figure">
           <div id="diagram"></div>
           <div class="pip" id="frontWrap" hidden>
@@ -28,7 +43,11 @@
             <span class="pip-tag">正面</span>
           </div>
         </div>
-        <p class="cap" id="cap" aria-live="polite"></p>
+        <div class="capbar">
+          <span class="capn" id="capN" hidden></span>
+          <p class="cap" id="cap" aria-live="polite"></p>
+          <span class="capc" id="capC" hidden></span>
+        </div>
         <div class="player" id="player" hidden>
           <canvas class="wave" id="wave" aria-hidden="true"></canvas>
           <div class="bar">
@@ -36,21 +55,19 @@
             <div class="dots" id="dots"></div>
           </div>
           <div class="ctrls">
-            <div class="main-ctrls">
-              <button class="btn icon" type="button" id="prev" aria-label="上一步" title="上一步"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-              <button class="btn primary" type="button" id="pause">播放</button>
-              <button class="btn icon" type="button" id="next" aria-label="下一步" title="下一步"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-            </div>
-            <div class="opts">
-              <button class="btn" type="button" id="slow" aria-pressed="false">0.5×</button>
-              <button class="btn on" type="button" id="sound" aria-pressed="true">声音</button>
-            </div>
+            <button class="btn icon" type="button" id="prev" aria-label="上一步" title="上一步"></button>
+            <button class="btn primary" type="button" id="pause"></button>
+            <button class="btn icon" type="button" id="next" aria-label="下一步" title="下一步"></button>
+            <span class="sep" aria-hidden="true"></span>
+            <button class="btn icon" type="button" id="slow" aria-label="0.5× 慢放" title="0.5× 慢放" aria-pressed="false"></button>
+            <button class="btn icon on" type="button" id="sound" aria-label="声音" title="声音" aria-pressed="true"></button>
           </div>
         </div>
       </div>
     </aside>
   </div>
 </div>
+<div class="scrim" id="scrim"></div>
 <script type="module" src="./main.ts"></script>
 </body>
 </html>

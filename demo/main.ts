@@ -3,6 +3,7 @@ import "./style.css";
 import { CHART, SOUND, VOICELESS, type Cell } from "./data";
 import { contextFor, RESTING, sampleTimeline, soundKey, speechSpan, timeline, toParams, type Context, type Key } from "./articulation";
 import { Mouth, slugOf } from "./mouth";
+import { icon } from "./icons";
 
 const $ = <T extends HTMLElement>(sel: string): T => {
   const el = document.querySelector<T>(sel);
@@ -15,6 +16,23 @@ const vt = VocalTract.create($("#diagram"));
 const scrub = $<HTMLInputElement>("#scrub");
 const dotsEl = $("#dots");
 const capEl = $("#cap");
+const capN = $("#capN");
+const capC = $("#capC");
+const miniPlay = $<HTMLButtonElement>("#miniPlay");
+const miniProg = $("#miniProg");
+
+/* ---- <860px: the panel is a bottom sheet (open) that collapses to a mini bar ---- */
+type Sheet = "closed" | "mini" | "open";
+const setSheet = (s: Sheet): void => {
+  document.body.dataset.sheet = s;
+  syncMini();
+};
+function syncMini(): void {
+  $("#miniSym").textContent = $("#sym").textContent;
+  $("#miniName").textContent = [$("#name").textContent, $("#vtag").hidden ? "" : $("#vtag").textContent].filter(Boolean).join(" · ");
+  $("#miniCap").textContent = anim.sym ? `${capN.textContent} ${capEl.textContent}` : capEl.textContent;
+  miniPlay.hidden = !anim.sym;
+}
 const pauseBtn = $<HTMLButtonElement>("#pause");
 const frontWrap = $("#frontWrap");
 const mouth = new Mouth($("#front"));
@@ -162,11 +180,17 @@ function render(): void {
   if (anim.ctx.voiced) params.voicing = anim.t >= anim.voiceFrom && anim.t <= anim.voiceTo ? 1 : 0;
   vt.set(params, anim.clock);
   capEl.textContent = K[j].c;
+  const D = K.length - 1;
+  capN.textContent = String(j === D && anim.dup ? 1 : j + 1);
+  capC.textContent = `${j === D && anim.dup ? 1 : j + 1} / ${anim.dup ? D : K.length}`;
+  capN.hidden = capC.hidden = false;
   mouth.seek((anim.t - anim.snd) / 1000); // front mouth at the same moment (while scrubbing / paused)
   const p = posOf(anim.t);
   scrub.value = String(Math.round(p * 1000));
   scrub.style.setProperty("--p", `calc(8px + (100% - 16px) * ${p.toFixed(4)})`);
   paintWave(p);
+  miniProg.style.width = `${(p * 100).toFixed(1)}%`;
+  syncMini();
   if (j !== anim.stepIdx) {
     anim.stepIdx = j;
     Array.from(dotsEl.children).forEach((d, i) => {
@@ -205,7 +229,7 @@ function stopAnim(): void {
 }
 let loadToken = 0;
 function setLoading(on: boolean): void {
-  for (const b of [pauseBtn]) {
+  for (const b of [pauseBtn, miniPlay]) {
     b.classList.toggle("loading", on);
     b.disabled = on;
     b.setAttribute("aria-busy", String(on));
@@ -213,7 +237,9 @@ function setLoading(on: boolean): void {
   pauseBtn.title = on ? "音频加载中…" : "";
 }
 const setPlayLabel = (playing: boolean): void => {
-  pauseBtn.textContent = playing ? "❚❚ 暂停" : "▶ 播放";
+  pauseBtn.innerHTML = `${icon(playing ? "pause" : "play")}<span>${playing ? "暂停" : "播放"}</span>`;
+  pauseBtn.setAttribute("aria-label", playing ? "暂停" : "播放");
+  miniPlay.innerHTML = icon(playing ? "pause" : "play");
 };
 function pauseAnim(): void {
   stopAnim();
@@ -326,7 +352,21 @@ $("#sound").addEventListener("click", e => {
   mouth.muted = !mouth.muted;
   b.classList.toggle("on", !mouth.muted);
   b.setAttribute("aria-pressed", String(!mouth.muted));
+  b.innerHTML = icon(mouth.muted ? "mute" : "volume");
+  b.title = b.ariaLabel = mouth.muted ? "声音（已关）" : "声音";
 });
+$("#prev").innerHTML = icon("prev");
+$("#next").innerHTML = icon("next");
+$("#slow").innerHTML = icon("slow");
+$("#sound").innerHTML = icon("volume");
+$("#collapse").innerHTML = icon("down");
+$("#miniOpen").innerHTML = icon("up");
+setPlayLabel(false);
+miniPlay.addEventListener("click", () => pauseBtn.click());
+$("#collapse").addEventListener("click", () => setSheet("mini"));
+$("#scrim").addEventListener("click", () => setSheet("mini"));
+$("#miniOpen").addEventListener("click", () => setSheet("open"));
+$("#miniInfo").addEventListener("click", () => setSheet("open"));
 dotsEl.addEventListener("click", e => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(".dot");
   if (!b) return;
@@ -414,6 +454,7 @@ function openSide(sym: string, btn: HTMLElement): void {
   vtag.textContent = anim.ctx.voiced ? "声带振动" : "声带不振";
   vtag.classList.toggle("on", anim.ctx.voiced);
   vtag.hidden = false;
+  setSheet("open");
 }
 // The default position on its own: no sound, no animation, just where everything starts from.
 function showRest(): void {
@@ -435,7 +476,13 @@ function showRest(): void {
   $("#player").hidden = true;
   vt.reset();
   capEl.textContent = "还没发任何音，所有动画都从这个位置出发。";
+  capN.hidden = capC.hidden = true;
+  miniProg.style.width = "0";
+  syncMini();
 }
-$("#restBtn").addEventListener("click", showRest);
+$("#restBtn").addEventListener("click", () => {
+  showRest();
+  setSheet("open");
+});
 paintChart();
-showRest();
+showRest(); // on small screens the sheet stays closed until the first tap
