@@ -4,7 +4,7 @@ import { $ } from "./dom";
 import { Mouth } from "./mouth";
 import { Player } from "./player";
 import { WORDS, type WordEntry } from "./wordData";
-import { wordClip } from "./word";
+import { wordClip } from "vocal-tract-viz/en-us";
 
 const player = new Player({
   vt: new VocalTract($("#diagram"), { labels: false }),

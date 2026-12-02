@@ -1,4 +1,4 @@
-import { CHART, VOICELESS, type Cell } from "./data";
+import { CHART, VOICELESS, type Cell } from "vocal-tract-viz/en-us";
 
 type Kind = "vowel" | "cons";
 

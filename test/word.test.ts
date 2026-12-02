@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SOUND } from "../demo/data";
+import { SOUND, wordClip } from "vocal-tract-viz/en-us";
 import { WORDS } from "../demo/wordData";
-import { wordClip } from "../demo/word";
 
 describe("word clips", () => {
   for (const w of WORDS) {
@@ -10,6 +9,8 @@ describe("word clips", () => {
       const c = wordClip(`words/${w.id}`, w.phones, { on: 250, off: 600 });
       expect(c.snd).toBeGreaterThanOrEqual(0);
       expect(c.snd).toBeLessThan(c.end);
+      expect(c.segments.map(s => s.sym)).toEqual(w.phones.map(p => p.sym));
+      expect(c.segments.every(s => s.b > s.a)).toBe(true);
       const first = c.params(0);
       const last = c.params(c.end - 0.001);
       expect(last.jawOpen).toBeCloseTo(first.jawOpen);

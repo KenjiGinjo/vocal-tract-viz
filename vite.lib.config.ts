@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
-// The library: ESM + a single-file UMD (global `VocalTract`).
+// The model: ESM + a single-file UMD (global `VocalTract`).
 export default defineConfig({
   build: {
     lib: {

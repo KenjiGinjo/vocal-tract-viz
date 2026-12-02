@@ -1,4 +1,4 @@
-import type { Phone } from "./word";
+import type { Phone } from "vocal-tract-viz/en-us";
 
 export interface WordEntry {
   /** Folder under public/words/. */

@@ -1,6 +1,7 @@
 import { VocalTract } from "vocal-tract-viz";
 import "./style.css";
-import { SOUND } from "./data";
+import { SOUND } from "vocal-tract-viz/en-us";
+import { HINT } from "./data";
 import { soundClip } from "./clip";
 import { clearSelection, paintChart } from "./chart";
 import { $ } from "./dom";
@@ -27,14 +28,14 @@ function show(): void {
 }
 
 function openSound(symbol: string, btn: HTMLElement, openSheet = true): void {
-  const s = SOUND[symbol];
-  if (!s) return;
+  if (!SOUND[symbol]) return;
+  const hint = HINT[symbol];
   clearSelection();
   btn.classList.add("on");
   show();
   sym.textContent = `/${symbol}/`;
-  nameEl.textContent = s.n;
-  how.textContent = s.how;
+  nameEl.textContent = hint?.n ?? "";
+  how.textContent = hint?.how ?? "";
   how.hidden = false;
   paintLessons($("#lessons"), symbol);
   $("#player").hidden = false;

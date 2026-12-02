@@ -6,10 +6,14 @@ A mid-sagittal (side-view) model of the speech organs, drawn as SVG. It knows no
 
 ```ts
 import { VocalTract } from "vocal-tract-viz";
+import { soundClip, wordClip } from "vocal-tract-viz/en-us";
 
 const vt = new VocalTract(document.querySelector("#diagram")!);
 vt.set({ tongueFront: 0.9, tongueHeight: 0.6, tipLift: 1, jawOpen: 0.26 }); // an alveolar position
 vt.reset(); // back to the relaxed mouth
+
+const clip = soundClip("æ", { src: "phonetics/sounds/ae", speech: { on: 210, off: 420 } });
+vt.set(clip.params(0));
 ```
 
 ## API
@@ -57,12 +61,15 @@ npm run build:demo  # demo-dist/
 ## Layout
 
 ```
-src/   params.ts (types, defaults)  geometry.ts (pure path math)  markup.ts (SVG)  model.ts (VocalTract)
-demo/  main.ts (wiring)  player.ts (timeline player)  waveform.ts  sheet.ts  chart.ts
-       articulation.ts (sound → states → params)  mouth.ts (front view + audio)  data.ts
-       clip.ts (what the player plays)  word.ts + wordData.ts + words.html (words: sounds strung together)
-test/  golden.test.ts pins the exact SVG output; `UPDATE_GOLDEN=1 npm test` re-records it on purpose
+src/        params.ts  geometry.ts  markup.ts  model.ts (VocalTract; knows nothing about IPA)
+src/en-us/  SOUND, soundClip, wordClip, slugOf — US English chart → mouth timeline
+demo/       player, front mouth, IPA chart UI, words.html
+test/       golden.test.ts pins the exact SVG output; `UPDATE_GOLDEN=1 npm test` re-records it
 ```
+
+## `vocal-tract-viz/en-us` (0.3)
+
+Give `soundClip` / `wordClip` a sound (or a list of phones) plus where speech sits in the mp3. They return a `Clip`: `params(t)` for the model, `snd` where audio starts on the timeline, `segments` for each sound's span. The library does not fetch.
 
 ## Breaking changes in 0.2
 

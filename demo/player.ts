@@ -2,7 +2,7 @@
    `t` is the position in the sound's timeline (ms); `clock` only drives the small jitters
    (airflow dashes, vocal-fold buzz) and keeps running at normal speed. */
 import type { VocalTract } from "vocal-tract-viz";
-import type { Clip } from "./clip";
+import type { Clip } from "vocal-tract-viz/en-us";
 import { $, clamp } from "./dom";
 import { icon } from "./icons";
 import type { Mouth } from "./mouth";

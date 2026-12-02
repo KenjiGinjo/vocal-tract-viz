@@ -1,6 +1,6 @@
 /* What the mouth does for each sound, as a timeline of articulation states.
-   The model itself (src/) knows nothing about this: `toParams` turns a state into model parameters. */
-import type { Place, VocalTractParams } from "vocal-tract-viz";
+   The model itself knows nothing about this: `toParams` turns a state into model parameters. */
+import type { Place, VocalTractParams } from "../params";
 import { SOUND, type Manner, type VowelPos } from "./data";
 
 /** One articulation state: everything the sound can change. */
@@ -24,7 +24,6 @@ export interface Key {
   t: number;
   s: State;
 }
-
 
 export const REST: Readonly<State> = {
   f: 0.45, h: 0.4, tip: 0.05, round: 0, open: 0.3, vel: 0,
@@ -70,20 +69,17 @@ function consState(p: Place, m: Manner): State {
 
 /** The steady mouth of a sound: the target (and, for a glide, the second target). Used to string sounds into a word. */
 export function targetsOf(sym: string): { a: State; b?: State } {
-  const a = SOUND[sym].a;
+  const a = SOUND[sym];
   if (a.t === "c") return { a: consState(a.p, a.m) };
   const rhotic = !!a.rhotic;
   return { a: vowelState(a.v, !a.g && rhotic), ...(a.g ? { b: vowelState(a.g, rhotic) } : {}) };
 }
 
-/** The timeline of one sound. Getting into position and back out takes the time it takes, but the part
- *  that makes the sound lasts exactly as long as the recording (`speechMs`), so mouth and audio move together.
- *  The key where the sound begins is given by `soundKey`. */
 /** How long the sound part of a timeline lasts: the recording's speech, at least 120 ms. */
 export const speechSpan = (speechMs: number): number => Math.max(120, speechMs);
 
 export function timeline(sym: string, speechMs = 300): Key[] {
-  const a = SOUND[sym].a;
+  const a = SOUND[sym];
   const d = speechSpan(speechMs);
   const K: Key[] = [];
   const at = (t: number, s: State): void => void K.push({ t, s });
@@ -92,7 +88,6 @@ export function timeline(sym: string, speechMs = 300): Key[] {
     const A = vowelState(a.v, !a.g && !!a.rhotic);
     const t0 = 440; // the mouth is in place and the sound begins
     if (a.g) {
-      // glide: at the first vowel when the sound begins, at the second as it ends
       const B = vowelState(a.g, !!a.rhotic);
       at(0, REST);
       at(t0, A);
@@ -182,7 +177,7 @@ export function timeline(sym: string, speechMs = 300): Key[] {
 
 /** Index of the key where the sound itself begins: when the mouth arrives, or the release for stops/affricates, the tap for a flap. */
 export function soundKey(sym: string): number {
-  const a = SOUND[sym].a;
+  const a = SOUND[sym];
   if (a.t === "c" && (a.m === "plosive" || a.m === "affricate" || a.m === "flap")) return 3;
   return 1;
 }
@@ -222,7 +217,7 @@ export interface Context {
 export const RESTING: Context = { sounding: false, voiced: false, contact: [0, 0], seal: 0, bilabial: false };
 
 export function contextFor(sym: string, contactOf: (p: Place) => readonly [number, number]): Context {
-  const a = SOUND[sym].a;
+  const a = SOUND[sym];
   const consonant = a.t === "c";
   return {
     sounding: true,

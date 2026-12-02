@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SOUND } from "../demo/data";
+import { SOUND } from "vocal-tract-viz/en-us";
 import { lessonsFor, lessonUrl } from "../demo/lessons";
 
 describe("lessonsFor", () => {

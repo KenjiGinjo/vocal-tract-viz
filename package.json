@@ -1,6 +1,6 @@
 {
   "name": "vocal-tract-viz",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A mid-sagittal model of the speech organs, driven by a few numbers per moving part.",
   "type": "module",
   "license": "MIT",
@@ -16,12 +16,16 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/vocal-tract-viz.js",
       "require": "./dist/vocal-tract-viz.umd.cjs"
+    },
+    "./en-us": {
+      "types": "./dist/en-us/index.d.ts",
+      "import": "./dist/en-us.js"
     }
   },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build -c vite.lib.config.ts && tsc -p tsconfig.build.json",
+    "build": "vite build -c vite.lib.config.ts && vite build -c vite.en-us.config.ts && tsc -p tsconfig.build.json",
     "build:demo": "vite build",
     "preview": "vite preview",
     "test": "vitest run"

@@ -1,4 +1,4 @@
-import { slugOf } from "./mouth";
+import { slugOf } from "vocal-tract-viz/en-us";
 
 export interface Span {
   on: number;
