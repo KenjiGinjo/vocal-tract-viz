@@ -29,6 +29,7 @@ export class Player {
   private last = 0;
   private speed = 1;
   private loadToken = 0;
+  private playGen = 0;
 
   /** The phone's mini bar; pages without one leave these out. */
   private readonly miniPlay = document.querySelector<HTMLButtonElement>("#miniPlay");
@@ -58,6 +59,7 @@ export class Player {
 
   /** Load `clip`: it waits at the start; press play to run it once. */
   start(clip: Clip): void {
+    this.playGen++;
     this.stopLoop();
     this.clip = clip;
     this.end = clip.end;
@@ -74,7 +76,7 @@ export class Player {
       .then(async ok => {
         if (token !== this.loadToken) return;
         this.setFront(ok);
-        if (ok) await this.mouth.audioReady(); // on error / timeout we still unlock: the animation works without sound
+        if (ok) await this.mouth.audioReady(); // decode first, or sound and mouth drift apart; still unlock if it fails
       })
       .finally(() => {
         if (token === this.loadToken) this.setLoading(false);
@@ -94,6 +96,7 @@ export class Player {
 
   /** The default position on its own: no sound, no animation, just where everything starts from. */
   rest(): void {
+    this.playGen++;
     this.stopLoop();
     this.loadToken++;
     this.setLoading(false);
@@ -105,6 +108,7 @@ export class Player {
   }
 
   pause(): void {
+    this.playGen++;
     this.stopLoop();
     this.mouth.pause(); // the front mouth stays at the moment the side view stopped at
     this.setPlayLabel(false);
@@ -116,12 +120,17 @@ export class Player {
       this.mouth.stop();
       this.seek(0); // finished: play again from the start
     }
+    this.mouth.arm(); // same tap: AudioContext.resume before any await
     this.playing = true;
-    // paused in the middle of the sound: pick the audio up where it was
-    if (this.t > this.snd) this.mouth.play((this.t - this.snd) / 1000);
-    this.last = performance.now();
-    this.raf = requestAnimationFrame(this.frame);
     this.setPlayLabel(true);
+    const token = ++this.playGen;
+    const t = this.t;
+    const snd = this.snd;
+    void this.mouth.cue(t, snd).then(() => {
+      if (token !== this.playGen) return;
+      this.last = performance.now();
+      this.raf = requestAnimationFrame(this.frame);
+    });
   }
 
   private seek(t: number): void {
@@ -142,10 +151,10 @@ export class Player {
     this.clock += dt;
     const prev = this.t;
     const next = prev + dt * this.speed;
-    if (prev < this.snd && this.snd <= next) this.mouth.play();
     if (next >= this.end) {
       // played once to the end: stop there (no loop); the play button starts it again
       this.stopLoop();
+      this.mouth.pause();
       this.seek(this.end);
       this.setPlayLabel(false);
       return;
@@ -217,6 +226,7 @@ export class Player {
       const b = e.currentTarget as HTMLElement;
       this.speed = this.speed === 1 ? 0.5 : 1;
       mouth.rate = this.speed; // audio slows with the animation, so they stay together
+      if (this.playing && this.t < this.snd) void mouth.cue(this.t, this.snd);
       b.classList.toggle("on", this.speed !== 1);
       b.setAttribute("aria-pressed", String(this.speed !== 1));
     });

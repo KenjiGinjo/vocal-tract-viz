@@ -1,5 +1,6 @@
 /* Front view of the mouth + audio, from VocalAce's static assets (demo/public/phonetics/sounds/<slug>/):
-   mouth.svg (SMIL animation), mouth.mp3, mouth.json (visemes). The SVG's own clock is driven by the audio's. */
+   mouth.svg (SMIL animation), mouth.mp3, mouth.json (visemes). Playback is Web Audio: HTMLAudio on iOS
+   takes over Now Playing and `play()` from rAF is not a user gesture. */
 import { slugOf } from "vocal-tract-viz/en-us";
 
 interface Viseme {
@@ -11,13 +12,22 @@ interface Meta {
   audioDurationMs: number;
 }
 interface Entry {
+  src: string;
   svg: string;
   meta: Meta;
-  audio: HTMLAudioElement;
 }
+
+type WindowWithWebkit = Window & { webkitAudioContext?: typeof AudioContext };
 
 /** Folder of a chart sound's assets. */
 export const soundBase = (sym: string): string => `phonetics/sounds/${slugOf(sym)}`;
+
+/** Clip time `t` (ms) → Web Audio start `when` (ctx seconds) and buffer `offset`. */
+export function audioCue(t: number, snd: number, rate: number, now: number): { when: number; offset: number } {
+  const safeRate = rate > 0 ? rate : 1;
+  if (t >= snd) return { when: now, offset: Math.max(0, (t - snd) / 1000) };
+  return { when: now + (snd - t) / 1000 / safeRate, offset: 0 };
+}
 
 /** Azure's SVG starts its SMIL at ~0.5 s: pull it forward to `target` seconds (when the lips should start moving). */
 function alignSvg(svg: string, target: number): string {
@@ -33,27 +43,36 @@ const SKIN: Record<string, string> = { front_face: "#f3dfd0", front_chin: "#e6c4
 export class Mouth {
   private entry: Entry | null = null;
   private svg: SVGSVGElement | null = null;
-  private raf = 0;
+  private buffer: AudioBuffer | null = null;
+  private ctx: AudioContext | null = null;
+  private gain: GainNode | null = null;
+  private source: AudioBufferSourceNode | null = null;
   private gen = 0;
-  /** True while the audio clock drives the front mouth (seek() then stays out of the way). */
-  private driving = false;
   private loadId = 0;
   private readonly cache = new Map<string, Promise<Entry>>();
+  private readonly waves = new Map<string, Promise<AudioBuffer | null>>();
+  private _muted = false;
+  private _rate = 1;
+
   /** Sound on/off (the front view still animates without it only while playing). */
-  muted = false;
+  get muted(): boolean {
+    return this._muted;
+  }
+  set muted(v: boolean) {
+    this._muted = v;
+    if (this.gain) this.gain.gain.value = v ? 0 : 1;
+  }
+
   /** Audio speed (follows the 0.5× button); the pitch is kept. */
   get rate(): number {
     return this._rate;
   }
   set rate(v: number) {
     this._rate = v;
-    if (this.entry) this.entry.audio.playbackRate = v; // also mid-playback, so sound and animation stay together
+    if (this.source) this.source.playbackRate.value = v;
   }
-  private _rate = 1;
 
   constructor(private readonly host: HTMLElement) {}
-
-  private readonly waves = new Map<string, Promise<AudioBuffer | null>>();
 
   /** The decoded mp3 in asset folder `src` (for drawing its waveform); null if it can't be fetched or decoded. */
   wave(src: string): Promise<AudioBuffer | null> {
@@ -64,7 +83,7 @@ export class Mouth {
           const r = await fetch(`${src}/mouth.mp3`);
           if (!r.ok) return null;
           const ctx = new OfflineAudioContext(1, 1, 44100); // only used to decode: no sound, no autoplay rules
-          return await ctx.decodeAudioData(await r.arrayBuffer());
+          return await ctx.decodeAudioData((await r.arrayBuffer()).slice(0));
         } catch {
           return null;
         }
@@ -82,14 +101,39 @@ export class Mouth {
           fetch(`${src}/mouth.svg`).then(r => { if (!r.ok) throw new Error(src); return r.text(); }),
           fetch(`${src}/mouth.json`).then(r => { if (!r.ok) throw new Error(src); return r.json() as Promise<Meta>; }),
         ]);
-        const audio = new Audio(`${src}/mouth.mp3`);
-        audio.preload = "auto";
-        return { svg, meta: json, audio };
+        return { src, svg, meta: json };
       })();
       p.catch(() => this.cache.delete(src));
       this.cache.set(src, p);
     }
     return p;
+  }
+
+  private context(): AudioContext {
+    if (!this.ctx) {
+      const Ctor = window.AudioContext ?? (window as WindowWithWebkit).webkitAudioContext;
+      if (!Ctor) throw new Error("AudioContext unsupported");
+      this.ctx = new Ctor();
+      this.gain = this.ctx.createGain();
+      this.gain.connect(this.ctx.destination);
+    }
+    return this.ctx;
+  }
+
+  /** Call synchronously inside the tap. */
+  arm(): void {
+    try {
+      const ctx = this.context();
+      if (ctx.state === "suspended") void ctx.resume();
+    } catch { /* unsupported */ }
+  }
+
+  private stopSource(): void {
+    const node = this.source;
+    this.source = null;
+    if (!node) return;
+    try { node.stop(); } catch { /* already stopped */ }
+    node.disconnect();
   }
 
   private mount(svgXml: string): void {
@@ -121,6 +165,7 @@ export class Mouth {
     this.stop();
     const id = ++this.loadId;
     this.entry = null;
+    this.buffer = null;
     try {
       const e = await this.fetchEntry(src);
       if (id !== this.loadId) return false;
@@ -133,83 +178,60 @@ export class Mouth {
     }
   }
 
-  /** Play the sound from `fromSec`, with the front mouth following the audio clock. */
-  play(fromSec = 0): void {
-    const e = this.entry;
-    if (!e || !this.svg) return;
-    this.stopLoop();
-    const id = ++this.gen;
-    const { audio } = e;
-    audio.pause();
-    audio.currentTime = fromSec;
-    this.driving = true;
-    audio.muted = this.muted;
-    audio.playbackRate = this.rate;
-    const tick = (): void => {
-      if (id !== this.gen) return;
-      try { this.svg?.setCurrentTime(audio.currentTime); } catch { /* ignore */ }
-      if (audio.ended) { this.driving = false; return; } // keep the last frame; seek() takes over
-      this.raf = requestAnimationFrame(tick);
-    };
-    audio.play().then(() => {
-      if (id !== this.gen) return audio.pause();
-      this.raf = requestAnimationFrame(tick);
-    }).catch(() => { this.driving = false; });
+  /** True when the current sound's mp3 is decoded. */
+  isAudioReady(): boolean {
+    return this.buffer != null;
   }
 
-  /** Show the mouth at `sec` of the sound (the SVG's own clock), unless the audio is driving it. */
+  /** Resolves true once the current sound's mp3 is decoded; false if it can't be fetched. */
+  async audioReady(): Promise<boolean> {
+    const src = this.entry?.src;
+    if (!src) return false;
+    this.buffer = await this.wave(src);
+    return this.buffer != null;
+  }
+
+  /** Schedule the buffer from clip time `t` (ms). Resolves after the start is queued. */
+  async cue(t: number, snd: number): Promise<boolean> {
+    this.stopSource();
+    const buf = this.buffer;
+    if (!buf) return false;
+    const id = ++this.gen;
+    try {
+      const ctx = this.context();
+      if (this.gain) this.gain.gain.value = this._muted ? 0 : 1;
+      await ctx.resume();
+      if (id !== this.gen) return false;
+      const { when, offset } = audioCue(t, snd, this._rate, ctx.currentTime);
+      if (offset >= buf.duration) return false;
+      const node = ctx.createBufferSource();
+      node.buffer = buf;
+      node.playbackRate.value = this._rate;
+      node.connect(this.gain!);
+      node.start(Math.max(when, ctx.currentTime), Math.min(offset, buf.duration - 0.001));
+      this.source = node;
+      node.addEventListener("ended", () => { if (this.source === node) this.source = null; });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Show the mouth at `sec` of the sound (the SVG's own clock). */
   seek(sec: number): void {
-    if (this.driving || !this.svg) return;
+    if (!this.svg) return;
     try { this.svg.setCurrentTime(Math.max(0, sec)); } catch { /* ignore */ }
   }
 
   /** Stop the sound but keep the mouth where it is. */
   pause(): void {
-    this.stopLoop();
     this.gen++;
-    this.entry?.audio.pause();
-  }
-
-  /** True when the current sound can start right away (enough audio is buffered). */
-  isAudioReady(): boolean {
-    return !!this.entry && this.entry.audio.readyState >= 3;
-  }
-
-  /** Resolves true once the current sound's audio is buffered; false on error / timeout / no assets. */
-  audioReady(timeoutMs = 10000): Promise<boolean> {
-    const e = this.entry;
-    if (!e) return Promise.resolve(false);
-    const { audio } = e;
-    if (audio.readyState >= 3) return Promise.resolve(true);
-    return new Promise(resolve => {
-      const done = (ok: boolean): void => {
-        clearTimeout(timer);
-        audio.removeEventListener("canplay", onOk);
-        audio.removeEventListener("canplaythrough", onOk);
-        audio.removeEventListener("error", onErr);
-        resolve(ok);
-      };
-      const onOk = (): void => done(true);
-      const onErr = (): void => done(false);
-      const timer = setTimeout(() => done(false), timeoutMs);
-      audio.addEventListener("canplay", onOk);
-      audio.addEventListener("canplaythrough", onOk);
-      audio.addEventListener("error", onErr);
-      if (audio.readyState === 0 && audio.networkState !== 2) audio.load(); // 2 = already loading
-    });
-  }
-
-  private stopLoop(): void {
-    this.driving = false;
-    cancelAnimationFrame(this.raf);
-    this.raf = 0;
+    this.stopSource();
   }
 
   /** Stop the sound and put the mouth back at its first frame. */
   stop(): void {
-    this.stopLoop();
-    this.gen++;
-    this.entry?.audio.pause();
+    this.pause();
     this.freeze();
   }
 
@@ -217,6 +239,7 @@ export class Mouth {
     this.loadId++;
     this.stop();
     this.entry = null;
+    this.buffer = null;
     this.svg = null;
     this.host.replaceChildren();
   }
