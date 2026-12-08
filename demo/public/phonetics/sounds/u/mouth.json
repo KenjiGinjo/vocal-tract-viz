@@ -1,0 +1,24 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 112.5,
+      "visemeId": 7
+    },
+    {
+      "offsetMs": 362,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 675,
+  "ipa": "/u/",
+  "hint": "轻读的「乌」",
+  "how": "比 /uː/ 松，不要拉长。actual、annual、usual 的中间是这个音，不是 /ʊ/，也不是 /ə/。",
+  "words": [
+    "actual",
+    "usual"
+  ]
+}

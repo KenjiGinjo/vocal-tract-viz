@@ -24,7 +24,7 @@ export const CHART: {
 } = {
   vowels: [
     ["iː", "see"], ["ɪ", "sit"], ["i", "city"], ["e", "bed"],
-    ["æ", "cat"], ["ɑː", "hot"], ["ʊ", "book"], ["uː", "food"], ["ʌ", "cup"],
+    ["æ", "cat"], ["ɑː", "hot"], ["ʊ", "book"], ["uː", "food"], ["u", "actual"], ["ʌ", "cup"],
   ],
   weak: [["ə", "about"], ["ɝː", "bird"], ["ɚ", "teacher"]],
   diph: [["eɪ", "day"], ["aɪ", "my"], ["ɔɪ", "boy"], ["aʊ", "now"], ["oʊ", "go"]],
@@ -58,6 +58,8 @@ export const SOUND: Record<string, Articulation> = {
   "ɑː": vowel(V(0.1, 0.1, 0)),
   "ʊ": vowel(V(0.26, 0.76, 0.7)),
   "uː": vowel(V(0.1, 0.96, 1)),
+  /* Weak /u/ (actual, annual, usual): the /uː/ target, looser and a touch less rounded, like /i/ to /iː/. */
+  "u": vowel(V(0.16, 0.88, 0.85)),
   "ə": vowel(V(0.46, 0.45, 0)),
   "ɚ": vowel(V(0.5, 0.5, 0.2), undefined, true),
   "ɝː": vowel(V(0.5, 0.55, 0.2), undefined, true),
