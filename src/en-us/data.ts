@@ -11,7 +11,8 @@ export interface VowelPos {
 
 export type Articulation =
   | { t: "v"; v: VowelPos; g?: VowelPos; rhotic?: boolean }
-  | { t: "c"; p: Place; m: Manner; vd: 0 | 1 };
+  /** `back`: the back of the tongue is also raised toward the soft palate (velarized), as in dark /ɫ/. */
+  | { t: "c"; p: Place; m: Manner; vd: 0 | 1; back?: true };
 
 export type Cell = readonly [symbol: string, example: string] | null;
 
@@ -33,7 +34,8 @@ export const CHART: {
     ["f", "fish"], ["v", "van"], ["θ", "think"], ["ð", "this"], ["s", "sun"], ["z", "zoo"], ["ʃ", "shoe"], ["ʒ", "measure"],
     ["m", "man"], ["n", "nose"], ["ŋ", "sing"], ["h", "house"], ["l", "leg"], ["r", "red"], ["w", "wine"], ["j", "yes"],
   ],
-  flap: [["t̬", "water"]],
+  /** Allophones that get their own articulation: the flap t̬ and dark ɫ. */
+  flap: [["t̬", "water"], ["ɫ", "ball"]],
 };
 
 const V = (f: number, h: number, r: number): VowelPos => ({ f, h, r });
@@ -42,7 +44,9 @@ const RHO: VowelPos = V(0.5, 0.55, 0.2);
 const vowel = (v: VowelPos, g?: VowelPos, rhotic?: boolean): Articulation => ({
   t: "v", v, ...(g ? { g } : {}), ...(rhotic ? { rhotic } : {}),
 });
-const cons = (p: Place, m: Manner, vd: 0 | 1): Articulation => ({ t: "c", p, m, vd });
+const cons = (p: Place, m: Manner, vd: 0 | 1, back?: true): Articulation => ({
+  t: "c", p, m, vd, ...(back ? { back } : {}),
+});
 
 /** Articulation of each US chart sound. Captions live in the host app. */
 export const SOUND: Record<string, Articulation> = {
@@ -89,6 +93,7 @@ export const SOUND: Record<string, Articulation> = {
   "n": cons("alveolar", "nasal", 1),
   "ŋ": cons("velar", "nasal", 1),
   "l": cons("alveolar", "lateral", 1),
+  "ɫ": cons("alveolar", "lateral", 1, true),
   "r": cons("postalveolar", "approximant", 1),
   "w": cons("labialvelar", "approximant", 1),
   "j": cons("palatal", "approximant", 1),

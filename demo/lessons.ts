@@ -39,7 +39,7 @@ export const LESSONS: readonly Lesson[] = [
   { label: "/ʃ/ vs /s/", slug: "1-phonetics/1-5/sh-s" },
   { label: "/tʃ/ vs /dʒ/", slug: "1-phonetics/1-5/ch-j" },
   { label: "词首送气", slug: "1-phonetics/1-5/ptk", extra: ["p", "t", "k"] },
-  { label: "明 L / 暗 L", slug: "1-phonetics/1-5/dark-l", extra: ["l"] },
+  { label: "明 L / 暗 L", slug: "1-phonetics/1-5/dark-l", extra: ["l", "ɫ"] },
   { label: "/θr/", slug: "1-phonetics/1-5/th-r" },
   { label: "/z/ vs /s/", slug: "1-phonetics/1-5/s-z" },
   { label: "T 闪音", slug: "1-phonetics/1-7/flap", extra: ["t̬"] },

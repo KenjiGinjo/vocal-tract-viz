@@ -1,6 +1,6 @@
 {
   "name": "vocal-tract-viz",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "A mid-sagittal model of the speech organs, driven by a few numbers per moving part.",
   "type": "module",
   "license": "MIT",

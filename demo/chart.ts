@@ -55,7 +55,7 @@ export function paintChart(host: HTMLElement, onPick: (symbol: string, button: H
     section("Diphthongs", "dgrid", c.diph, "vowel"),
     section("Vowel + r", "dgrid", c.rvowels, "vowel"),
     section("Consonants", "cgrid", c.cons, "cons"),
-    section("Flap", "wgrid", c.flap, "cons"),
+    section("Allophones", "wgrid", c.flap, "cons"),
   );
   host.addEventListener("click", e => {
     const b = (e.target as HTMLElement).closest<HTMLElement>(".cell[data-sym]");

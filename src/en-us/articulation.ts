@@ -55,8 +55,11 @@ const CONS_FRONT: Record<Place, Partial<State>> = {
   labialvelar: { open: 0.16, round: 1, tv: 0.1 },
 };
 
-function consState(p: Place, m: Manner): State {
-  const t = PLACE_TONGUE[p];
+/** Dark /ɫ/: the tip is only lightly raised (it may not touch), while the body of the tongue pulls back and up toward the soft palate. */
+const BACK_TONGUE = { f: 0.3, h: 0.82, tip: 0.6 };
+
+function consState(p: Place, m: Manner, back = false): State {
+  const t = back ? BACK_TONGUE : PLACE_TONGUE[p];
   const nasal = m === "nasal";
   return stateWith({
     f: t.f, h: t.h, tip: t.tip,
@@ -70,7 +73,7 @@ function consState(p: Place, m: Manner): State {
 /** The steady mouth of a sound: the target (and, for a glide, the second target). Used to string sounds into a word. */
 export function targetsOf(sym: string): { a: State; b?: State } {
   const a = SOUND[sym];
-  if (a.t === "c") return { a: consState(a.p, a.m) };
+  if (a.t === "c") return { a: consState(a.p, a.m, a.back) };
   const rhotic = !!a.rhotic;
   return { a: vowelState(a.v, !a.g && rhotic), ...(a.g ? { b: vowelState(a.g, rhotic) } : {}) };
 }
@@ -106,7 +109,7 @@ export function timeline(sym: string, speechMs = 300): Key[] {
     return K;
   }
 
-  const C = consState(a.p, a.m);
+  const C = consState(a.p, a.m, a.back);
   const mix = (o: Partial<State>): State => ({ ...C, ...o });
   const bilab = a.p === "bilabial";
   switch (a.m) {

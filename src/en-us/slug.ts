@@ -6,7 +6,7 @@ const SEQUENCES: [string, string][] = [
 ];
 const CHARS: Record<string, string> = {
   ɪ: "i-short", æ: "ae", ʊ: "u-short", ʌ: "uh", ə: "schwa", ɝ: "er-stressed", ɚ: "er-unstressed",
-  ɑ: "a-open", ɔ: "aw", ʃ: "sh", ʒ: "zh", θ: "th-voiceless", ð: "th-voiced", ŋ: "ng", ɡ: "g",
+  ɑ: "a-open", ɔ: "aw", ɫ: "l-dark", ʃ: "sh", ʒ: "zh", θ: "th-voiceless", ð: "th-voiced", ŋ: "ng", ɡ: "g",
 };
 
 export function slugOf(sym: string): string {

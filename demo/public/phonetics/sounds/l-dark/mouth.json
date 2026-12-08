@@ -1,0 +1,24 @@
+{
+  "visemes": [
+    {
+      "offsetMs": 50,
+      "visemeId": 0
+    },
+    {
+      "offsetMs": 100,
+      "visemeId": 14
+    },
+    {
+      "offsetMs": 300,
+      "visemeId": 0
+    }
+  ],
+  "audioDurationMs": 612.5,
+  "ipa": "/ɫ/",
+  "hint": "舌根后抬的 L",
+  "how": "音节末尾（ball、feel）：舌尖轻抵上齿龈，舌根同时向软腭抬起。词首 /l/ 没有这一步。",
+  "words": [
+    "ball",
+    "usual"
+  ]
+}
