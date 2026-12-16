@@ -4,6 +4,11 @@
   "description": "A mid-sagittal model of the speech organs, driven by a few numbers per moving part.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KenjiGinjo/vocal-tract-viz.git"
+  },
+  "homepage": "https://kenjiginjo.github.io/vocal-tract-viz/",
   "sideEffects": false,
   "files": [
     "dist"
