@@ -4,6 +4,8 @@
 
 A mid-sagittal (side-view) model of the speech organs, drawn as SVG. It knows nothing about sounds or the IPA: give it a number for each moving part and it draws the head. TypeScript, zero runtime dependencies.
 
+Built for [Vocalace](https://www.vocalace.com/) mouth and phoneme animation. The same side view is on the [mouth page](https://www.vocalace.com/phonetics/mouth/).
+
 ```ts
 import { VocalTract } from "vocal-tract-viz";
 import { soundClip, wordClip } from "vocal-tract-viz/en-us";
@@ -67,9 +69,9 @@ demo/       player, front mouth, IPA chart UI, words.html
 test/       golden.test.ts pins the exact SVG output; `UPDATE_GOLDEN=1 npm test` re-records it
 ```
 
-## `vocal-tract-viz/en-us` (0.3)
+## `vocal-tract-viz/en-us`
 
-Give `soundClip` / `wordClip` a sound (or a list of phones) plus where speech sits in the mp3. They return a `Clip`: `params(t)` for the model, `snd` where audio starts on the timeline, `segments` for each sound's span. The library does not fetch.
+Give `soundClip` / `wordClip` a sound (or a list of phones) plus where speech sits in the mp3. They return a `Clip`: `params(t)` for the model, `snd` where audio starts on the timeline, `segments` for each sound's span. The library does not fetch. The chart includes dark /ɫ/ and the weak /u/ of *actual*.
 
 ## Breaking changes in 0.2
 
